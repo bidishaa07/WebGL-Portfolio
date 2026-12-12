@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bidisha Dey — Resume</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap");
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px 16px 64px;
+      background: #0f110d;
+      color: #161a12;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .toolbar {
+      max-width: 820px;
+      margin: 0 auto 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      padding: 9px 15px;
+      border-radius: 7px;
+      border: 1px solid rgba(247, 236, 208, 0.25);
+      background: rgba(220, 232, 200, 0.1);
+      color: #f7ecd0;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .tool-btn-primary {
+      background: #8ec7bf;
+      color: #0f110d;
+      border-color: #8ec7bf;
+      font-weight: 600;
+    }
+
+    .sheet {
+      max-width: 820px;
+      margin: 0 auto;
+      background: #fffdf8;
+      padding: 42px 46px;
+      border-radius: 10px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    header {
+      border-bottom: 2px solid #161a12;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: 38px;
+      font-weight: 400;
+      margin: 0 0 4px;
+      line-height: 1;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #227a6f;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .contact-col {
+      text-align: right;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #36402e;
+    }
+
+    .contact-col a {
+      color: #161a12;
+      text-decoration: none;
+    }
+
+    .contact-col a:hover {
+      text-decoration: underline;
+    }
+
+    h2 {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #227a6f;
+      border-bottom: 1px solid #d9d5c8;
+      padding-bottom: 4px;
+      margin: 18px 0 10px;
+    }
+
+    p {
+      margin: 0 0 8px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #262b21;
+    }
+
+    .cols {
+      display: grid;
+      grid-template-columns: 1fr 1.65fr;
+      gap: 26px;
+    }
+
+    .item {
+      margin-bottom: 11px;
+    }
+
+    .item-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #161a12;
+      margin: 0 0 2px;
+    }
+
+    .item-meta {
+      font-size: 11.5px;
+      color: #526143;
+      margin: 0 0 4px;
+    }
+
+    ul {
+      margin: 4px 0 8px;
+      padding-left: 16px;
+    }
+
+    li {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #262b21;
+      margin-bottom: 3px;
+    }
+
+    @media (max-width: 700px) {
+      .sheet {
+        padding: 26px 22px;
+      }
+      .cols {
+        grid-template-columns: 1fr;
+      }
+      .contact-col {
+        text-align: left;
+      }
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .toolbar {
+        display: none !important;
+      }
+      .sheet {
+        box-shadow: none;
+        border-radius: 0;
+        padding: 18px 24px;
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <a class="tool-btn" href="./index.html">← Back to Portfolio</a>
+    <button class="tool-btn tool-btn-primary" type="button" onclick="window.print()">↓ Download / Save as PDF</button>
+  </div>
+
+  <main class="sheet">
+    <header>
+      <div>
+        <h1>Bidisha Dey</h1>
+        <p class="subtitle">B.Tech CSE Student (Adamas University) · Web, AI, Data, Fintech &amp; Design</p>
+      </div>
+      <div class="contact-col">
+        <div>Kolkata, West Bengal, 700081</div>
+        <div><a href="mailto:deybidisha20@gmail.com">deybidisha20@gmail.com</a></div>
+        <div>
+          <a href="https://github.com/bidishaa07" target="_blank" rel="noopener noreferrer">github.com/bidishaa07</a> ·
+          <a href="https://www.linkedin.com/in/bidisha-dey-b993971b0/" target="_blank" rel="noopener noreferrer">LinkedIn</a> ·
+          <a href="https://www.youtube.com/@GenzCartoon-nbr" target="_blank" rel="noopener noreferrer">YouTube (Genz Cartoon)</a>
+        </div>
+      </div>
+    </header>
+
+    <h2>Profile</h2>
+    <p>
+      Motivated B.Tech CSE student at Adamas University (1st Year CGPA: 8.66, Batch of 2029) building full-stack web applications, applied AI systems, and data-driven products across healthcare, fintech, and cybersecurity, paired with visual design, video editing, and educational content creation. Seeking internships or trainee roles in software, data analysis, fintech, or design-led product teams.
+    </p>
+
+    <div class="cols">
+      <div>
+        <h2>Education</h2>
+        <div class="item">
+          <p class="item-title">Adamas University</p>
+          <p class="item-meta">B.Tech CSE (Batch 2029) · 1st Year CGPA: 8.66</p>
+        </div>
+        <div class="item">
+          <p class="item-title">Sudhir Memorial Institute</p>
+          <p class="item-meta">Higher Secondary (XII), 2025 · 81.2%</p>
+        </div>
+        <div class="item">
+          <p class="item-title">National English School</p>
+          <p class="item-meta">Secondary (X), 2023 · 97.2%</p>
+        </div>
+
+        <h2>Achievements</h2>
+        <ul>
+          <li>2x NSO Gold Medalist</li>
+          <li>1x IMO Silver Medalist</li>
+          <li>Genz Cartoon YouTube (23.8K+ views, 29 Shorts)</li>
+        </ul>
+
+        <h2>Skills &amp; Tools</h2>
+        <ul>
+          <li>Python, C, JavaScript / TypeScript</li>
+          <li>FastAPI, React, Next.js 15, Three.js / WebGL</li>
+          <li>Generative AI, Prompt Engineering, ML Basics</li>
+          <li>Matplotlib, Seaborn, Statistical Analysis, Kaggle</li>
+          <li>PostgreSQL + pgvector, Docker, Git &amp; GitHub</li>
+          <li>Adobe Illustrator, Canva, DaVinci Resolve</li>
+          <li>Basic Excel &amp; Financial Modelling</li>
+        </ul>
+
+        <h2>Languages</h2>
+        <ul>
+          <li>English (Fluent), Hindi (Fluent)</li>
+          <li>Bengali (Native), German (Novice)</li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Experience</h2>
+        <div class="item">
+          <p class="item-title">Financial Advisory (Trainee)</p>
+          <p class="item-meta">Freelance / Training</p>
+          <p>Assisted in financial advisory tasks: prepared reports, supported investment research, contributed to client communications, and gained exposure to financial statements and basic modelling.</p>
+        </div>
+        <div class="item">
+          <p class="item-title">Hackathons, Events &amp; Content Creation</p>
+          <p class="item-meta">Smart India Hackathon · HackMatrix '26 · AKI HACKS '26 · Genz Cartoon</p>
+          <p>Participated in Smart India Hackathon, HackMatrix '26 (Grand Finale), AKI HACKS x Hacktoberfest '26, and 5+ data/AI/design seminars. Creator of Genz Cartoon YouTube channel (23.8K+ views).</p>
+        </div>
+
+        <h2>Selected Projects</h2>
+        <div class="item">
+          <p class="item-title">AuroraHR — Autonomous AI Workforce OS</p>
+          <p class="item-meta">FastAPI · Next.js 15 · PostgreSQL + pgvector · Ollama · Docker</p>
+          <p>Enterprise HRMS combining an executive dashboard with ten specialized tool-using AI agents.</p>
+        </div>
+        <div class="item">
+          <p class="item-title">CYBERNEXUS Trust Intelligence</p>
+          <p class="item-meta">FastAPI · Vite/React · DNS/TLS Intel · ML + LLM</p>
+          <p>Passive, explainable website and message risk analysis platform (cybernexus-web.onrender.com).</p>
+        </div>
+        <div class="item">
+          <p class="item-title">MedMate (Arogya Sahayak)</p>
+          <p class="item-meta">JavaScript · Google Gemini 1.5 Flash · Multimodal Vision</p>
+          <p>Conversational AI healthcare copilot with skin condition image analysis and differential diagnosis.</p>
+        </div>
+        <div class="item">
+          <p class="item-title">GRoute &amp; CARPOOLING</p>
+          <p class="item-meta">FastAPI · React · Geospatial &amp; Route Matching</p>
+          <p>Antarctic iceberg &amp; maritime risk route decision-support prototype and sustainable ride-sharing app.</p>
+        </div>
+
+        <h2>Certifications</h2>
+        <ul>
+          <li>Oracle AI Database Certified Foundations Associate (332905372OCI26DCFA)</li>
+          <li>Data Science → MAANG Professional — GUVI | HCL (A516421YG71oI8az17)</li>
+          <li>Gen AI Tools (Gold Category, 93%) — FutureSkills Prime / NASSCOM (FSP/2026/8/10371412)</li>
+          <li>Gen AI Tools (Course Participation) — NASSCOM (26240802661)</li>
+          <li>HackMatrix '26 Grand Finale (HMX-YT3Y-BQR7) &amp; Online Round (HMX-KZW0-7QVC)</li>
+          <li>AKI HACKS x HACKTOBERFEST '26 — CalTech Circle / MLH</li>
+          <li>GenAI Masterclass (Outskill) &amp; Machine Learning Workshop (FirstBit Solutions)</li>
+        </ul>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
