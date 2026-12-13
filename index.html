@@ -2683,9 +2683,9 @@
     }
 
     .orbital-nav {
-      position: absolute;
+      position: fixed;
       inset: 0;
-      z-index: 6;
+      z-index: 38;
       pointer-events: none;
     }
 
@@ -2744,6 +2744,23 @@
       will-change: transform, opacity, left, top;
     }
 
+    body.is-scrolling-orbit .orbital-capsule {
+      transition:
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.24s ease,
+        box-shadow 0.24s ease,
+        background-color 0.24s ease;
+    }
+
+    .orbital-capsule.is-active {
+      border-color: rgba(142, 199, 191, 0.8);
+      box-shadow: 0 0 22px -4px rgba(127, 168, 163, 0.5);
+    }
+
+    .orbital-capsule.is-active::before {
+      background: var(--color-paper);
+    }
+
     .orbital-capsule::before {
       content: "";
       width: 5px;
@@ -2755,11 +2772,11 @@
     }
 
     body[data-phase="ready"] .orbital-capsule {
-      left: var(--x);
-      top: var(--y);
+      left: var(--cur-x, var(--x));
+      top: var(--cur-y, var(--y));
       opacity: var(--alpha, 0.92);
       pointer-events: auto;
-      transform: translate3d(calc(-50% + var(--px)), calc(-50% + var(--py)), 0) scale(var(--scale, 1));
+      transform: translate3d(calc(-50% + var(--px)), calc(-50% + var(--py)), 0) scale(var(--cur-s, var(--scale, 1)));
     }
 
     .orbital-capsule:hover,
@@ -3025,18 +3042,6 @@
     </nav>
   </header>
   <audio id="site-audio" src="./audio/site-music.mp3" loop preload="auto"></audio>
-  <nav class="side-orbital side-orbital-left" aria-label="Left page navigation">
-    <a class="side-capsule is-active" href="#about">About</a>
-    <a class="side-capsule" href="skills.html">Skills</a>
-    <a class="side-capsule" href="projects.html">Projects</a>
-    <a class="side-capsule" href="github.html">GitHub</a>
-  </nav>
-  <nav class="side-orbital side-orbital-right" aria-label="Right page navigation">
-    <a class="side-capsule" href="experience.html">Experience</a>
-    <a class="side-capsule" href="certifications.html">Certs</a>
-    <a class="side-capsule" href="gallery.html">Gallery</a>
-    <a class="side-capsule" href="#contact">Contact</a>
-  </nav>
   <nav class="side-mobile-dock" aria-label="Mobile page navigation">
     <a class="side-capsule is-active" href="#about">About</a>
     <a class="side-capsule" href="skills.html">Skills</a>
@@ -5896,27 +5901,74 @@
       }
     })();
 
-    // Show floating side capsules whenever scrolled past the hero (About / Contact)
+    // Smooth scroll-linked morph: distribute the 8 orbital capsules outward to both side rails
     (function () {
       const hero = document.getElementById("top");
       const aboutEl = document.getElementById("about");
       const contactEl = document.getElementById("contact");
-      if (!hero) return;
+      const nav = document.getElementById("orbital-nav");
+      const beam = document.getElementById("orbital-beam");
+      if (!hero || !nav) return;
 
-      function syncPastHero() {
-        const rect = hero.getBoundingClientRect();
-        const past = rect.bottom < window.innerHeight * 0.45;
+      const slots = {
+        about:          { x0: 24, y0: 19, x1: 4.5,  y1: 40, s0: 1.00, s1: 0.85 },
+        skills:         { x0: 17, y0: 34, x1: 4.9,  y1: 47, s0: 0.93, s1: 0.85 },
+        projects:       { x0: 19, y0: 69, x1: 4.6,  y1: 54, s0: 1.03, s1: 0.85 },
+        github:         { x0: 28, y0: 82, x1: 5.0,  y1: 61, s0: 0.91, s1: 0.85 },
+        experience:     { x0: 75, y0: 20, x1: 95.1, y1: 40, s0: 0.96, s1: 0.85 },
+        certifications: { x0: 83, y0: 35, x1: 94.4, y1: 47, s0: 0.90, s1: 0.82 },
+        gallery:        { x0: 81, y0: 68, x1: 95.2, y1: 54, s0: 1.02, s1: 0.85 },
+        contact:        { x0: 71, y0: 81, x1: 95.0, y1: 61, s0: 0.95, s1: 0.85 }
+      };
+
+      const caps = Array.from(nav.querySelectorAll(".orbital-capsule"));
+
+      function syncOrbitToScroll() {
+        const w = window.innerWidth;
+        const h = window.innerHeight || 900;
+        const rawP = Math.max(0, Math.min(1, window.scrollY / Math.max(1, h * 0.78)));
+        document.body.classList.toggle("is-scrolling-orbit", window.scrollY > 4);
+        const e = rawP * rawP * (3 - 2 * rawP); // Smooth cubic ease
+        const past = rawP > 0.65;
         document.body.classList.toggle("is-past-hero", past);
 
-        if (past && aboutEl && contactEl) {
-          const inContact = contactEl.getBoundingClientRect().top < window.innerHeight * 0.5;
-          document.querySelectorAll('.side-capsule[href="#about"]').forEach((el) => el.classList.toggle("is-active", !inContact));
-          document.querySelectorAll('.side-capsule[href="#contact"]').forEach((el) => el.classList.toggle("is-active", inContact));
+        if (w <= 640) {
+          nav.style.display = past ? "none" : "flex";
+          return;
+        }
+        nav.style.display = "";
+
+        // Hide hover filament once capsules settle on side rails
+        if (beam && rawP > 0.25) beam.classList.remove("is-lit");
+
+        // Keep side rails neatly tucked outside the content card on wide screens
+        const sideLeftPx = Math.max(52, Math.min(72, w * 0.045));
+        const sideRightPx = w - sideLeftPx;
+
+        for (const cap of caps) {
+          const cfg = slots[cap.dataset.slot];
+          if (!cfg) continue;
+          const xStartPx = (cfg.x0 / 100) * w;
+          const xEndPx = cfg.x0 < 50 ? sideLeftPx : sideRightPx;
+          const curX = xStartPx + (xEndPx - xStartPx) * e;
+          const curY = cfg.y0 + (cfg.y1 - cfg.y0) * e;
+          const curS = cfg.s0 + (cfg.s1 - cfg.s0) * e;
+
+          cap.style.setProperty("--cur-x", `${curX.toFixed(1)}px`);
+          cap.style.setProperty("--cur-y", `${curY.toFixed(2)}%`);
+          cap.style.setProperty("--cur-s", curS.toFixed(3));
+        }
+
+        if (aboutEl && contactEl) {
+          const inContact = contactEl.getBoundingClientRect().top < h * 0.5;
+          document.querySelectorAll('.orbital-capsule[href="#about"], .side-capsule[href="#about"]').forEach((el) => el.classList.toggle("is-active", past && !inContact));
+          document.querySelectorAll('.orbital-capsule[href="#contact"], .side-capsule[href="#contact"]').forEach((el) => el.classList.toggle("is-active", past && inContact));
         }
       }
-      window.addEventListener("scroll", syncPastHero, { passive: true });
-      window.addEventListener("resize", syncPastHero);
-      syncPastHero();
+
+      window.addEventListener("scroll", syncOrbitToScroll, { passive: true });
+      window.addEventListener("resize", syncOrbitToScroll);
+      syncOrbitToScroll();
     })();
   </script>
 
