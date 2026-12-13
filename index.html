@@ -2655,278 +2655,217 @@
       margin-top: 12px;
     }
 
-    /* Floating Glassmorphism Pill Navbar (scoped strictly to .topbar) */
-    .topbar {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      gap: 12px;
-      background: linear-gradient(to bottom, rgba(15, 17, 13, 0.72), rgba(15, 17, 13, 0));
-    }
-
-    .topbar .logo {
-      justify-self: start;
-    }
-
-    .nav-pill {
-      position: relative;
-      justify-self: center;
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      padding: 5px;
-      border-radius: 999px;
-      border: 1px solid rgba(201, 212, 184, 0.18);
-      background: rgba(16, 20, 14, 0.62);
-      -webkit-backdrop-filter: blur(14px);
-      backdrop-filter: blur(14px);
-      box-shadow:
-        inset 0 1px 0 rgba(240, 229, 200, 0.12),
-        0 14px 34px -18px rgba(0, 0, 0, 0.8);
-    }
-
-    .nav-indicator {
+    /* =====================================================================
+       FLOATING ORBITAL NAVIGATION CAPSULES (HOMEPAGE HERO ONLY)
+       ===================================================================== */
+    .orbital-links {
       position: absolute;
-      top: 5px;
-      left: 5px;
-      height: calc(100% - 10px);
-      width: 0;
-      border-radius: 999px;
-      background: rgba(127, 168, 163, 0.18);
-      border: 1px solid rgba(127, 168, 163, 0.34);
-      box-shadow: 0 0 18px -6px rgba(127, 168, 163, 0.55);
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
       pointer-events: none;
-      opacity: 0;
-      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), width 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      overflow: visible;
     }
 
-    .nav-pill .nav-link,
-    .nav-more-btn {
-      position: relative;
-      z-index: 1;
-      appearance: none;
-      border: 0;
-      background: transparent;
+    .orbital-beam {
+      fill: none;
+      stroke: rgba(142, 199, 191, 0.72);
+      stroke-width: 1.25;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 6px rgba(127, 168, 163, 0.65));
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .orbital-beam.is-lit {
+      opacity: 1;
+    }
+
+    .orbital-nav {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .orbital-capsule {
+      --depth: 1;
+      --delay: 0s;
+      --dur: 7s;
+      --px: 0px;
+      --py: 0px;
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 7px 14px;
+      gap: 7px;
+      padding: 8px 15px;
       border-radius: 999px;
+      border: 1px solid rgba(201, 212, 184, 0.26);
+      background:
+        radial-gradient(120px circle at var(--gx, 50%) var(--gy, 50%), rgba(142, 199, 191, 0.22), transparent 70%),
+        rgba(15, 19, 14, 0.52);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow:
+        inset 0 1px 0 rgba(240, 229, 200, 0.16),
+        0 8px 24px -10px rgba(0, 0, 0, 0.72),
+        0 0 18px -6px rgba(127, 168, 163, 0.26);
       font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: 0.08em;
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.13em;
       text-transform: uppercase;
-      color: var(--color-dots);
+      color: var(--color-paper);
       text-decoration: none;
-      opacity: 0.8;
+      white-space: nowrap;
+      pointer-events: none;
       cursor: pointer;
-      white-space: nowrap;
-      transition: color 0.22s ease, opacity 0.22s ease;
-    }
-
-    .nav-pill .nav-link:hover,
-    .nav-pill .nav-link:focus-visible,
-    .nav-pill .nav-link.is-active,
-    .nav-more-btn:hover,
-    .nav-more-btn:focus-visible,
-    .nav-more-btn[aria-expanded="true"] {
-      color: var(--color-paper);
-      opacity: 1;
-      text-decoration: none;
-      outline: none;
-    }
-
-    .nav-more-caret {
-      font-size: 9px;
-      opacity: 0.72;
-      transition: transform 0.25s ease;
-    }
-
-    .nav-more-btn[aria-expanded="true"] .nav-more-caret {
-      transform: rotate(180deg);
-    }
-
-    .nav-more-wrap {
-      position: relative;
-    }
-
-    .nav-dropdown {
-      position: absolute;
-      top: calc(100% + 12px);
-      right: -8px;
-      min-width: 190px;
-      padding: 6px;
-      border-radius: 14px;
-      border: 1px solid rgba(201, 212, 184, 0.2);
-      background: rgba(14, 18, 13, 0.86);
-      -webkit-backdrop-filter: blur(16px);
-      backdrop-filter: blur(16px);
-      box-shadow:
-        inset 0 1px 0 rgba(240, 229, 200, 0.12),
-        0 20px 44px -18px rgba(0, 0, 0, 0.88);
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
       opacity: 0;
-      transform: translateY(-6px) scale(0.97);
-      transform-origin: top right;
-      pointer-events: none;
-      transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-      z-index: 50;
+      filter: blur(4px);
+      transform: translate3d(calc(-50% + var(--px)), calc(-50% + var(--py) + 14px), 0) scale(calc(0.86 * var(--scale, 1)));
+      transition:
+        opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--delay),
+        filter 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--delay),
+        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.24s ease,
+        box-shadow 0.24s ease,
+        background-color 0.24s ease;
+      will-change: transform, opacity;
     }
 
-    .nav-dropdown.is-open {
-      opacity: 1;
-      transform: translateY(0) scale(1);
+    .orbital-capsule::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--color-tech);
+      box-shadow: 0 0 8px rgba(127, 168, 163, 0.85);
+      transition: transform 0.24s ease, background-color 0.24s ease;
+    }
+
+    body[data-phase="ready"] .orbital-capsule {
+      opacity: var(--alpha, 0.92);
+      filter: blur(0);
       pointer-events: auto;
+      transform: translate3d(calc(-50% + var(--px)), calc(-50% + var(--py)), 0) scale(var(--scale, 1));
+      animation: orb-drift var(--dur) ease-in-out calc(var(--delay) + 0.8s) infinite alternate;
     }
 
-    .nav-dropdown a {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 9px 12px;
-      border-radius: 9px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--color-dots);
-      text-decoration: none;
-      opacity: 0.82;
-      transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+    @keyframes orb-drift {
+      0% { margin-top: 0px; margin-left: 0px; }
+      50% { margin-top: -7px; margin-left: 4px; }
+      100% { margin-top: 6px; margin-left: -4px; }
     }
 
-    .nav-dropdown a:hover,
-    .nav-dropdown a:focus-visible {
-      background: rgba(127, 168, 163, 0.16);
-      color: var(--color-paper);
-      opacity: 1;
+    .orbital-capsule:hover,
+    .orbital-capsule:focus-visible {
+      opacity: 1 !important;
+      border-color: rgba(142, 199, 191, 0.82);
+      background:
+        radial-gradient(130px circle at var(--gx, 50%) var(--gy, 50%), rgba(142, 199, 191, 0.34), transparent 70%),
+        rgba(18, 28, 22, 0.72);
+      box-shadow:
+        inset 0 1px 0 rgba(240, 229, 200, 0.35),
+        0 14px 32px -10px rgba(0, 0, 0, 0.82),
+        0 0 28px -2px rgba(127, 168, 163, 0.55);
+      transform: translate3d(calc(-50% + var(--px)), calc(-50% + var(--py)), 0) scale(calc(var(--scale, 1) * 1.12)) !important;
       outline: none;
+      z-index: 9;
     }
 
-    .nav-dropdown a::after {
-      content: "→";
-      font-size: 10px;
-      color: var(--color-tech);
-      opacity: 0;
-      transform: translateX(-4px);
-      transition: opacity 0.2s ease, transform 0.2s ease;
+    .orbital-capsule:hover::before,
+    .orbital-capsule:focus-visible::before {
+      background: var(--color-paper);
+      transform: scale(1.3);
     }
 
-    .nav-dropdown a:hover::after,
-    .nav-dropdown a:focus-visible::after {
-      opacity: 1;
-      transform: translateX(0);
-    }
+    /* Asymmetric orbital coordinates around the central portrait silhouette */
+    .orbital-capsule[data-slot="about"]          { --x: 24%; --y: 19%; --scale: 1.00; --alpha: 0.94; --depth: 1.1; --delay: 0.12s; --dur: 6.8s; }
+    .orbital-capsule[data-slot="skills"]         { --x: 17%; --y: 34%; --scale: 0.93; --alpha: 0.84; --depth: 0.7; --delay: 0.24s; --dur: 7.9s; }
+    .orbital-capsule[data-slot="projects"]       { --x: 19%; --y: 69%; --scale: 1.03; --alpha: 0.95; --depth: 1.2; --delay: 0.32s; --dur: 6.4s; }
+    .orbital-capsule[data-slot="github"]         { --x: 28%; --y: 82%; --scale: 0.91; --alpha: 0.84; --depth: 0.65; --delay: 0.44s; --dur: 8.3s; }
 
-    .nav-controls {
-      justify-self: end;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .orbital-capsule[data-slot="experience"]     { --x: 75%; --y: 20%; --scale: 0.96; --alpha: 0.88; --depth: 0.85; --delay: 0.18s; --dur: 7.4s; }
+    .orbital-capsule[data-slot="certifications"] { --x: 83%; --y: 35%; --scale: 0.90; --alpha: 0.82; --depth: 0.6; --delay: 0.36s; --dur: 8.6s; }
+    .orbital-capsule[data-slot="gallery"]        { --x: 81%; --y: 68%; --scale: 1.02; --alpha: 0.94; --depth: 1.15; --delay: 0.28s; --dur: 6.9s; }
+    .orbital-capsule[data-slot="contact"]        { --x: 71%; --y: 81%; --scale: 0.95; --alpha: 0.90; --depth: 0.9; --delay: 0.48s; --dur: 7.6s; }
 
-    .nav-controls .resume-btn {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      text-decoration: none;
-      padding: 7px 12px;
-      border-radius: 999px;
-      border: 1px solid rgba(127, 168, 163, 0.42);
-      color: var(--color-tech);
-      background: rgba(16, 20, 14, 0.62);
-      -webkit-backdrop-filter: blur(12px);
-      backdrop-filter: blur(12px);
-      white-space: nowrap;
-      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-    }
-
-    .nav-controls .resume-btn:hover,
-    .nav-controls .resume-btn:focus-visible {
-      background: rgba(127, 168, 163, 0.16);
-      border-color: var(--color-tech);
-      color: var(--color-paper);
-      outline: none;
-    }
-
-    .nav-controls .theme-toggle {
-      border-radius: 999px;
-      background: rgba(16, 20, 14, 0.62);
-      -webkit-backdrop-filter: blur(12px);
-      backdrop-filter: blur(12px);
-      border-color: rgba(201, 212, 184, 0.18);
-      white-space: nowrap;
-    }
-
-    html[data-theme="light"] .topbar {
-      background: linear-gradient(to bottom, rgba(244, 241, 232, 0.78), rgba(244, 241, 232, 0));
-    }
-
-    html[data-theme="light"] .nav-pill,
-    html[data-theme="light"] .nav-dropdown,
-    html[data-theme="light"] .nav-controls .resume-btn,
-    html[data-theme="light"] .nav-controls .theme-toggle {
-      background: rgba(244, 241, 232, 0.76);
-      border-color: rgba(22, 26, 18, 0.14);
+    html[data-theme="light"] .orbital-capsule {
+      background:
+        radial-gradient(120px circle at var(--gx, 50%) var(--gy, 50%), rgba(34, 122, 111, 0.18), transparent 70%),
+        rgba(244, 241, 232, 0.68);
+      border-color: rgba(22, 26, 18, 0.20);
       color: #161a12;
-      box-shadow: 0 12px 28px -18px rgba(22, 26, 18, 0.3);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.72),
+        0 10px 24px -14px rgba(22, 26, 18, 0.32),
+        0 0 14px -6px rgba(34, 122, 111, 0.24);
     }
 
-    html[data-theme="light"] .nav-pill .nav-link,
-    html[data-theme="light"] .nav-more-btn,
-    html[data-theme="light"] .nav-dropdown a {
-      color: #2b3224;
+    html[data-theme="light"] .orbital-capsule:hover,
+    html[data-theme="light"] .orbital-capsule:focus-visible {
+      border-color: rgba(34, 122, 111, 0.65);
+      background: rgba(244, 241, 232, 0.88);
     }
 
-    html[data-theme="light"] .nav-pill .nav-link:hover,
-    html[data-theme="light"] .nav-pill .nav-link.is-active,
-    html[data-theme="light"] .nav-more-btn:hover,
-    html[data-theme="light"] .nav-dropdown a:hover {
-      color: #10140d;
+    html[data-theme="light"] .orbital-beam {
+      stroke: rgba(34, 122, 111, 0.65);
     }
 
-    html[data-theme="light"] .nav-indicator {
-      background: rgba(34, 122, 111, 0.14);
-      border-color: rgba(34, 122, 111, 0.32);
+    body.is-exiting {
+      opacity: 0;
+      transition: opacity 0.28s ease;
     }
 
     @media (max-width: 980px) {
-      .topbar {
-        grid-template-columns: auto 1fr;
-        row-gap: 10px;
+      .orbital-capsule {
+        padding: 7px 12px;
+        font-size: 9.5px;
       }
-      .nav-pill {
-        grid-column: 1 / -1;
-        order: 3;
-        max-width: 100%;
-        overflow-x: auto;
-        scrollbar-width: none;
-      }
-      .nav-pill::-webkit-scrollbar {
+      .orbital-capsule[data-slot="about"]          { --x: 19%; --y: 16%; }
+      .orbital-capsule[data-slot="skills"]         { --x: 16%; --y: 29%; }
+      .orbital-capsule[data-slot="projects"]       { --x: 16%; --y: 72%; }
+      .orbital-capsule[data-slot="github"]         { --x: 24%; --y: 83%; }
+      .orbital-capsule[data-slot="experience"]     { --x: 79%; --y: 16%; }
+      .orbital-capsule[data-slot="certifications"] { --x: 82%; --y: 29%; }
+      .orbital-capsule[data-slot="gallery"]        { --x: 83%; --y: 72%; }
+      .orbital-capsule[data-slot="contact"]        { --x: 75%; --y: 83%; }
+    }
+
+    @media (max-width: 640px) {
+      .orbital-links {
         display: none;
       }
-      .nav-controls {
-        justify-self: end;
+      .orbital-nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-content: flex-end;
+        gap: 7px;
+        padding: 0 12px 128px;
+      }
+      .orbital-capsule {
+        position: static;
+        transform: none !important;
+        margin: 0 !important;
+        padding: 6px 10px;
+        font-size: 9px;
+        letter-spacing: 0.09em;
+        animation: none !important;
+      }
+      body[data-phase="ready"] .orbital-capsule {
+        transform: none !important;
       }
     }
 
-    @media (max-width: 600px) {
-      .nav-pill .nav-link,
-      .nav-more-btn {
-        padding: 6px 10px;
-        font-size: 10px;
-      }
-      .nav-controls .resume-btn,
-      .nav-controls .theme-toggle {
-        padding: 6px 9px;
-        font-size: 10px;
-      }
-      .nav-dropdown {
-        right: 0;
-        min-width: 170px;
+    @media (prefers-reduced-motion: reduce) {
+      .orbital-capsule {
+        animation: none !important;
+        transition: opacity 0.2s ease !important;
+        filter: none !important;
       }
     }
   </style>
@@ -2936,28 +2875,7 @@
   <div class="custom-cursor" id="custom-cursor" aria-hidden="true"></div>
   <header class="topbar">
     <a class="logo" href="index.html">Bidisha.</a>
-
-    <nav class="nav-pill" id="nav-pill" aria-label="Primary">
-      <span class="nav-indicator" id="nav-indicator" aria-hidden="true"></span>
-      <a class="nav-link is-active" href="index.html#about">About</a>
-      <a class="nav-link" href="skills.html">Skills</a>
-      <a class="nav-link" href="projects.html">Projects</a>
-      <a class="nav-link" href="github.html">GitHub</a>
-      <div class="nav-more-wrap">
-        <button class="nav-more-btn" id="nav-more-btn" type="button" aria-expanded="false" aria-haspopup="menu" aria-controls="nav-dropdown">
-          <span>More</span>
-          <span class="nav-more-caret" aria-hidden="true">▾</span>
-        </button>
-        <div class="nav-dropdown" id="nav-dropdown" role="menu">
-          <a href="experience.html" role="menuitem">Experience</a>
-          <a href="certifications.html" role="menuitem">Certifications</a>
-          <a href="gallery.html" role="menuitem">Gallery</a>
-          <a href="#contact" role="menuitem">Contact</a>
-        </div>
-      </div>
-    </nav>
-
-    <div class="nav-controls">
+    <nav class="nav" aria-label="Utility controls">
       <a class="resume-btn" href="./resume.html" target="_blank" rel="noopener noreferrer">↓ Resume</a>
       <button class="theme-toggle" id="site-music-btn" type="button" aria-pressed="false" title="Play or pause background music">
         <span aria-hidden="true">♫</span>
@@ -2967,7 +2885,7 @@
         <span id="theme-icon" aria-hidden="true">☀</span>
         <span id="theme-label">Light</span>
       </button>
-    </div>
+    </nav>
   </header>
   <audio id="site-audio" src="./audio/site-music.mp3" loop preload="auto"></audio>
 
@@ -2985,6 +2903,20 @@
 
     <h1 class="name">Bidisha Dey</h1>
     <p class="tagline">Bio-tech &amp; creative AI</p>
+
+    <svg id="orbital-links" class="orbital-links" aria-hidden="true">
+      <path id="orbital-beam" class="orbital-beam" d=""></path>
+    </svg>
+    <nav class="orbital-nav" id="orbital-nav" aria-label="Primary Orbital Navigation">
+      <a class="orbital-capsule" data-slot="about" href="#about">About</a>
+      <a class="orbital-capsule" data-slot="skills" href="skills.html">Skills</a>
+      <a class="orbital-capsule" data-slot="projects" href="projects.html">Projects</a>
+      <a class="orbital-capsule" data-slot="github" href="github.html">GitHub</a>
+      <a class="orbital-capsule" data-slot="experience" href="experience.html">Experience</a>
+      <a class="orbital-capsule" data-slot="certifications" href="certifications.html">Certifications</a>
+      <a class="orbital-capsule" data-slot="gallery" href="gallery.html">Gallery</a>
+      <a class="orbital-capsule" data-slot="contact" href="#contact">Contact</a>
+    </nav>
 
     <div class="hero-actions">
       <a class="hero-btn hero-btn-primary" href="projects.html">View Projects</a>
@@ -5613,71 +5545,104 @@
       });
     })();
 
-    // Floating Pill Navbar: Sliding Active-Tab Indicator + More Dropdown
+    // Floating Orbital Navigation Interactions (energy filament + parallax + smooth transitions)
     (function () {
-      const pill = document.getElementById("nav-pill");
-      const indicator = document.getElementById("nav-indicator");
-      const moreBtn = document.getElementById("nav-more-btn");
-      const dropdown = document.getElementById("nav-dropdown");
-      if (!pill || !indicator) return;
+      const hero = document.getElementById("top");
+      const nav = document.getElementById("orbital-nav");
+      const beam = document.getElementById("orbital-beam");
+      if (!hero || !nav) return;
 
-      const items = Array.from(pill.querySelectorAll(".nav-link, .nav-more-btn"));
-      let activeItem = pill.querySelector(".nav-link.is-active") || items[0];
+      const capsules = Array.from(nav.querySelectorAll(".orbital-capsule"));
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let activeCap = null;
 
-      function moveIndicator(el) {
-        if (!el) return;
-        const pRect = pill.getBoundingClientRect();
-        const r = el.getBoundingClientRect();
-        indicator.style.width = `${r.width}px`;
-        indicator.style.transform = `translateX(${r.left - pRect.left - 5}px)`;
-        indicator.style.opacity = "1";
-      }
-
-      function settle() {
-        moveIndicator(activeItem);
-      }
-
-      items.forEach((el) => {
-        el.addEventListener("pointerenter", () => moveIndicator(el));
-        el.addEventListener("focus", () => moveIndicator(el));
-        if (el.classList.contains("nav-link")) {
-          el.addEventListener("click", () => {
-            items.forEach((i) => i.classList.remove("is-active"));
-            el.classList.add("is-active");
-            activeItem = el;
-            settle();
-          });
+      function updateBeam(cap) {
+        if (!beam || !cap || window.innerWidth <= 640) {
+          if (beam) beam.classList.remove("is-lit");
+          return;
         }
+        const hr = hero.getBoundingClientRect();
+        const cr = cap.getBoundingClientRect();
+        const x1 = cr.left - hr.left + cr.width * 0.5;
+        const y1 = cr.top - hr.top + cr.height * 0.5;
+        const x2 = hr.width * 0.5;
+        const y2 = hr.height * 0.44;
+        const mx = (x1 + x2) * 0.5;
+        const my = (y1 + y2) * 0.5 - (x1 < x2 ? 24 : -24);
+        beam.setAttribute("d", `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+        beam.classList.add("is-lit");
+      }
+
+      capsules.forEach((cap) => {
+        cap.addEventListener("pointerenter", () => {
+          activeCap = cap;
+          updateBeam(cap);
+        });
+        cap.addEventListener("pointermove", (e) => {
+          const r = cap.getBoundingClientRect();
+          const gx = ((e.clientX - r.left) / Math.max(1, r.width)) * 100;
+          const gy = ((e.clientY - r.top) / Math.max(1, r.height)) * 100;
+          cap.style.setProperty("--gx", `${gx.toFixed(1)}%`);
+          cap.style.setProperty("--gy", `${gy.toFixed(1)}%`);
+          updateBeam(cap);
+        });
+        cap.addEventListener("pointerleave", () => {
+          if (activeCap === cap) {
+            activeCap = null;
+            if (beam) beam.classList.remove("is-lit");
+          }
+        });
+        cap.addEventListener("focus", () => {
+          activeCap = cap;
+          updateBeam(cap);
+        });
+        cap.addEventListener("blur", () => {
+          if (activeCap === cap) {
+            activeCap = null;
+            if (beam) beam.classList.remove("is-lit");
+          }
+        });
+        cap.addEventListener("click", (e) => {
+          const href = cap.getAttribute("href") || "";
+          if (href.startsWith("#")) {
+            const target = document.querySelector(href);
+            if (target) {
+              e.preventDefault();
+              target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+            }
+          } else if (href && !reduced && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+            e.preventDefault();
+            document.body.classList.add("is-exiting");
+            setTimeout(() => { window.location.href = href; }, 220);
+          }
+        });
       });
 
-      pill.addEventListener("pointerleave", settle);
-      window.addEventListener("resize", settle);
-      requestAnimationFrame(settle);
-      setTimeout(settle, 250);
-
-      if (moreBtn && dropdown) {
-        function setDropdown(open) {
-          moreBtn.setAttribute("aria-expanded", String(open));
-          dropdown.classList.toggle("is-open", open);
-          moveIndicator(open ? moreBtn : activeItem);
+      if (!reduced) {
+        let px = 0, py = 0, tx = 0, ty = 0;
+        hero.addEventListener("pointermove", (e) => {
+          const hr = hero.getBoundingClientRect();
+          tx = ((e.clientX - hr.left) / Math.max(1, hr.width) - 0.5) * 2;
+          ty = ((e.clientY - hr.top) / Math.max(1, hr.height) - 0.5) * 2;
+        });
+        hero.addEventListener("pointerleave", () => {
+          tx = 0;
+          ty = 0;
+        });
+        function loop() {
+          px += (tx - px) * 0.06;
+          py += (ty - py) * 0.06;
+          if (window.innerWidth > 640) {
+            for (const cap of capsules) {
+              const depth = parseFloat(getComputedStyle(cap).getPropertyValue("--depth")) || 1;
+              cap.style.setProperty("--px", `${(px * 12 * depth).toFixed(2)}px`);
+              cap.style.setProperty("--py", `${(py * 9 * depth).toFixed(2)}px`);
+            }
+            if (activeCap) updateBeam(activeCap);
+          }
+          requestAnimationFrame(loop);
         }
-
-        moreBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          setDropdown(moreBtn.getAttribute("aria-expanded") !== "true");
-        });
-
-        dropdown.querySelectorAll("a").forEach((a) => {
-          a.addEventListener("click", () => setDropdown(false));
-        });
-
-        document.addEventListener("click", (e) => {
-          if (!e.target.closest(".nav-more-wrap")) setDropdown(false);
-        });
-
-        document.addEventListener("keydown", (e) => {
-          if (e.key === "Escape") setDropdown(false);
-        });
+        requestAnimationFrame(loop);
       }
     })();
   </script>
