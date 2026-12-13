@@ -2167,11 +2167,14 @@
 
     .gallery-stage {
       position: relative;
-      height: 410px;
+      height: 430px;
       perspective: 720px;
       transform-style: preserve-3d;
       overflow: hidden;
-      background: radial-gradient(ellipse 68% 42% at 50% 50%, rgba(142, 199, 191, 0.24) 0%, rgba(247, 236, 208, 0.1) 36%, transparent 72%);
+      background:
+        radial-gradient(ellipse 62% 38% at 50% 50%, rgba(142, 199, 191, 0.30) 0%, rgba(247, 236, 208, 0.14) 34%, transparent 72%),
+        radial-gradient(ellipse 74% 34% at 50% 10%, rgba(142, 199, 191, 0.22) 0%, rgba(240, 229, 200, 0.09) 42%, transparent 76%),
+        radial-gradient(ellipse 74% 34% at 50% 90%, rgba(142, 199, 191, 0.22) 0%, rgba(240, 229, 200, 0.09) 42%, transparent 76%);
       -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
       mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
       cursor: grab;
@@ -2179,8 +2182,45 @@
       touch-action: pan-y;
     }
 
+    /* Soft curved light aura radiating outward above & below the tunnel arc */
+    .gallery-stage::before,
+    .gallery-stage::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      width: 112%;
+      height: 150px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 0;
+      filter: blur(22px);
+    }
+
+    .gallery-stage::before {
+      top: -42px;
+      border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+      background: radial-gradient(ellipse 56% 100% at 50% 100%, rgba(142, 199, 191, 0.32) 0%, rgba(240, 229, 200, 0.16) 44%, transparent 78%);
+    }
+
+    .gallery-stage::after {
+      bottom: -42px;
+      border-radius: 0 0 50% 50% / 0 0 100% 100%;
+      background: radial-gradient(ellipse 56% 100% at 50% 0%, rgba(142, 199, 191, 0.32) 0%, rgba(240, 229, 200, 0.16) 44%, transparent 78%);
+    }
+
     html[data-theme="light"] .gallery-stage {
-      background: radial-gradient(ellipse 68% 42% at 50% 50%, rgba(34, 122, 111, 0.2) 0%, rgba(22, 26, 18, 0.06) 38%, transparent 72%);
+      background:
+        radial-gradient(ellipse 68% 42% at 50% 50%, rgba(34, 122, 111, 0.24) 0%, rgba(22, 26, 18, 0.08) 38%, transparent 72%),
+        radial-gradient(ellipse 74% 34% at 50% 10%, rgba(34, 122, 111, 0.14) 0%, transparent 74%),
+        radial-gradient(ellipse 74% 34% at 50% 90%, rgba(34, 122, 111, 0.14) 0%, transparent 74%);
+    }
+
+    html[data-theme="light"] .gallery-stage::before {
+      background: radial-gradient(ellipse 56% 100% at 50% 100%, rgba(34, 122, 111, 0.24) 0%, rgba(22, 26, 18, 0.06) 44%, transparent 78%);
+    }
+
+    html[data-theme="light"] .gallery-stage::after {
+      background: radial-gradient(ellipse 56% 100% at 50% 0%, rgba(34, 122, 111, 0.24) 0%, rgba(22, 26, 18, 0.06) 44%, transparent 78%);
     }
 
     .gallery-stage.is-dragging {
