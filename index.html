@@ -3629,9 +3629,10 @@
       const neckX = (u - 0.41) / 0.16;
       const neckRecess = -Math.exp(-(neckX * neckX + neckY * neckY)) * 0.14;
 
-      // Rounded chest, shoulders & upper torso extending to elbows
-      const torsoT = Math.max(0, Math.min(1, (0.34 - v) / 0.34));
-      const torsoDome = Math.exp(-Math.pow((u - 0.48) / 0.52, 2) * 0.95) * (0.28 + torsoT * 0.26) * (v < 0.36 ? 1 : 0);
+      // Rounded chest, shoulders & upper torso extending to elbows (smooth blend, no step seam)
+      const torsoT = Math.max(0, Math.min(1, (0.42 - v) / 0.42));
+      const torsoBlend = torsoT * torsoT * (3 - 2 * torsoT);
+      const torsoDome = Math.exp(-Math.pow((u - 0.48) / 0.52, 2) * 0.95) * (0.28 + torsoT * 0.26) * torsoBlend;
 
       // Luminance micro-relief (bright skin/embroidery forward, dark hair recessed back)
       const lumaRelief = (luma - 0.38) * 0.28;
