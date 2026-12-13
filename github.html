@@ -4668,15 +4668,16 @@
           const oldCanvas = galaxyWrap.querySelector("canvas");
           if (oldCanvas) oldCanvas.remove();
 
-          const renderer = new THREE.WebGLRenderer({ antialias: !isTouch, alpha: true, powerPreference: "high-performance" });
+          const isLightTheme = () => document.documentElement.getAttribute("data-theme") === "light";
+          const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
           const dpr = Math.min(window.devicePixelRatio || 1, 2);
           renderer.setPixelRatio(dpr);
-          renderer.setClearColor(0x000000, 0);
+          renderer.setClearColor(isLightTheme() ? 0xeeece0 : 0x0d100b, 1);
           galaxyWrap.prepend(renderer.domElement);
 
           const scene = new THREE.Scene();
           const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 80);
-          camera.position.set(0, 2.2, 10.6);
+          camera.position.set(0, 3.6, 9.6);
           camera.lookAt(0, 0, 0);
 
           const n = items.length;
@@ -4686,25 +4687,28 @@
           const dayIdxArr = new Float32Array(n);
           const basePos = new Float32Array(n * 3);
 
-          const c0 = new THREE.Color(0x3a4232);
-          const c1 = new THREE.Color(0x6e8570);
+          const c0 = new THREE.Color(0x4b5842);
+          const c1 = new THREE.Color(0x7d9e7f);
           const c2 = new THREE.Color(0x7fa8a3);
           const c3 = new THREE.Color(0xc9d4b8);
-          const c4 = new THREE.Color(0xf0e5c8);
+          const c4 = new THREE.Color(0xf5ead0);
 
+          const linePts = [];
           for (let i = 0; i < n; i++) {
             const d = items[i];
             const t = i / Math.max(1, n - 1);
-            const angle = t * Math.PI * 5.6 + (i % 7) * 0.24;
-            const radius = 0.85 + t * 4.45 + ((Math.sin(i * 12.9898) * 0.5 + 0.5) - 0.5) * 0.55;
-            const y = ((i % 7) - 3) * 0.26 + Math.sin(angle * 0.6) * 0.35 + (d.count > 0 ? Math.min(0.85, d.count * 0.08) : 0);
+            const angle = t * Math.PI * 5.8 + (i % 7) * 0.22;
+            const radius = 0.75 + t * 4.35 + ((Math.sin(i * 12.9898) * 0.5 + 0.5) - 0.5) * 0.45;
+            const y = ((i % 7) - 3) * 0.22 + Math.sin(angle * 0.6) * 0.28 + (d.count > 0 ? Math.min(0.95, d.count * 0.09) : 0);
 
             const x = Math.cos(angle) * radius;
-            const z = Math.sin(angle) * radius * 0.72;
+            const z = Math.sin(angle) * radius * 0.74;
             const i3 = i * 3;
             pos[i3] = basePos[i3] = x;
             pos[i3 + 1] = basePos[i3 + 1] = y;
             pos[i3 + 2] = basePos[i3 + 2] = z;
+
+            if (d.count > 0) linePts.push(new THREE.Vector3(x, y, z));
 
             const lvl = Math.max(0, Math.min(4, Number(d.level) || 0));
             const cc = lvl === 0 ? c0 : lvl === 1 ? c1 : lvl === 2 ? c2 : lvl === 3 ? c3 : c4;
@@ -4712,9 +4716,40 @@
             col[i3 + 1] = cc.g;
             col[i3 + 2] = cc.b;
 
-            siz[i] = lvl === 0 ? 10 : 18 + lvl * 8 + Math.min(18, d.count * 1.1);
+            siz[i] = lvl === 0 ? 95 : 175 + lvl * 58 + Math.min(120, d.count * 12);
             dayIdxArr[i] = t;
           }
+
+          // Subtle filament connecting active contribution stars
+          if (linePts.length > 1) {
+            const lineGeom = new THREE.BufferGeometry().setFromPoints(linePts);
+            const lineMat = new THREE.LineBasicMaterial({
+              color: 0x7fa8a3,
+              transparent: true,
+              opacity: 0.20,
+              blending: THREE.AdditiveBlending
+            });
+            var orbitLine = new THREE.Line(lineGeom, lineMat);
+            scene.add(orbitLine);
+          }
+
+          // Subtle background starfield for deep 3D observatory atmosphere
+          const bgCount = 260;
+          const bgPos = new Float32Array(bgCount * 3);
+          for (let i = 0; i < bgCount; i++) {
+            bgPos[i * 3] = (Math.random() - 0.5) * 26;
+            bgPos[i * 3 + 1] = (Math.random() - 0.5) * 14;
+            bgPos[i * 3 + 2] = -4 - Math.random() * 14;
+          }
+          const bgGeom = new THREE.BufferGeometry();
+          bgGeom.setAttribute("position", new THREE.BufferAttribute(bgPos, 3));
+          const bgMat = new THREE.PointsMaterial({
+            color: 0xc9d4b8,
+            size: 0.08,
+            transparent: true,
+            opacity: 0.42
+          });
+          scene.add(new THREE.Points(bgGeom, bgMat));
 
           const geom = new THREE.BufferGeometry();
           geom.setAttribute("position", new THREE.BufferAttribute(pos, 3));
@@ -4744,20 +4779,20 @@
               varying float vAlpha;
               void main() {
                 vec3 p = position;
-                p.y += sin(uTime * 0.7 + aT * 18.0) * 0.08;
+                p.y += sin(uTime * 0.8 + aT * 18.0) * 0.09;
                 vec4 mv = modelViewMatrix * vec4(p, 1.0);
                 vec4 clip = projectionMatrix * mv;
                 vec2 ndc = clip.xy / max(clip.w, 0.001);
                 vec2 d = ndc - uMouse;
                 float dist = length(d);
-                float pull = exp(-dist * dist * 16.0);
-                p.xy += normalize(d + vec2(0.0001)) * (-pull * 0.24);
+                float pull = exp(-dist * dist * 14.0);
+                p.xy += normalize(d + vec2(0.0001)) * (-pull * 0.28);
                 mv = modelViewMatrix * vec4(p, 1.0);
                 float active = step(uMinT, aT);
-                vColor = aColor * (1.0 + pull * 0.75);
-                vAlpha = mix(0.09, 0.96, active);
+                vColor = aColor * (1.0 + pull * 0.8);
+                vAlpha = mix(0.14, 1.0, active);
                 gl_Position = projectionMatrix * mv;
-                gl_PointSize = (aSize * uDpr * mix(0.6, 1.0 + pull * 0.45, active)) / max(-mv.z, 1.0);
+                gl_PointSize = clamp((aSize * uDpr * mix(0.55, 1.0 + pull * 0.45, active)) / max(-mv.z, 1.0), 2.5, 48.0);
               }
             `,
             fragmentShader: `
@@ -4765,10 +4800,12 @@
               varying float vAlpha;
               void main() {
                 vec2 c = gl_PointCoord - vec2(0.5);
-                float r2 = dot(c, c);
-                if (r2 > 0.25) discard;
-                float soft = exp(-13.0 * r2);
-                gl_FragColor = vec4(vColor * soft * vAlpha, soft * vAlpha);
+                float r = length(c) * 2.0;
+                if (r > 1.0) discard;
+                float core = smoothstep(0.32, 0.0, r) * 0.95;
+                float halo = exp(-3.4 * r * r) * 0.65;
+                float glow = (core + halo) * vAlpha;
+                gl_FragColor = vec4(vColor * glow * 1.15, clamp(glow, 0.0, 1.0));
               }
             `
           });
@@ -4776,15 +4813,27 @@
           const points = new THREE.Points(geom, mat);
           scene.add(points);
 
+          function syncGalaxyTheme(theme) {
+            const light = theme === "light";
+            renderer.setClearColor(light ? 0xeeece0 : 0x0d100b, 1);
+            mat.blending = light ? THREE.NormalBlending : THREE.AdditiveBlending;
+            mat.needsUpdate = true;
+            bgMat.color.setHex(light ? 0x4b5842 : 0xc9d4b8);
+          }
+          window.addEventListener("themechange", (e) => syncGalaxyTheme(e.detail));
+
           function resize() {
             const w = galaxyWrap.clientWidth || 640;
-            const h = galaxyWrap.clientHeight || 340;
+            const h = galaxyWrap.clientHeight || 360;
             camera.aspect = w / Math.max(1, h);
             camera.updateProjectionMatrix();
             renderer.setSize(w, h, false);
           }
           resize();
           window.addEventListener("resize", resize);
+          if ("ResizeObserver" in window) {
+            new ResizeObserver(resize).observe(galaxyWrap);
+          }
 
           const raycaster = new THREE.Raycaster();
           raycaster.params.Points.threshold = 0.28;
@@ -4837,6 +4886,10 @@
             mat.uniforms.uTime.value = t;
             points.rotation.y += (t * 0.045 + targetRotY - points.rotation.y) * 0.04;
             points.rotation.x += (targetRotX - points.rotation.x) * 0.05;
+            if (orbitLine) {
+              orbitLine.rotation.y = points.rotation.y;
+              orbitLine.rotation.x = points.rotation.x;
+            }
             renderer.render(scene, camera);
             requestAnimationFrame(loop);
           }
