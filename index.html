@@ -2639,7 +2639,7 @@
         inset 0 14px 28px -12px rgba(142, 199, 191, 0.58),
         0 26px 60px -24px rgba(0, 0, 0, 0.78);
     }
-  
+
     .nav a.is-active {
       opacity: 1;
       color: var(--color-paper);
@@ -2651,7 +2651,7 @@
       padding-top: 96px;
     }
 
-    .subpage-main > section:first-child {
+    .subpage-main>section:first-child {
       margin-top: 12px;
     }
 
@@ -2689,15 +2689,23 @@
       pointer-events: none;
     }
 
+    .orbital-burst {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 4;
+      pointer-events: none;
+    }
+
     .orbital-capsule {
       --depth: 1;
       --delay: 0s;
-      --dur: 7s;
       --px: 0px;
       --py: 0px;
       position: absolute;
-      left: var(--x);
-      top: var(--y);
+      left: 50%;
+      top: 44%;
       display: inline-flex;
       align-items: center;
       gap: 7px;
@@ -2706,7 +2714,7 @@
       border: 1px solid rgba(201, 212, 184, 0.26);
       background:
         radial-gradient(120px circle at var(--gx, 50%) var(--gy, 50%), rgba(142, 199, 191, 0.22), transparent 70%),
-        rgba(15, 19, 14, 0.52);
+        rgba(15, 19, 14, 0.54);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       box-shadow:
@@ -2724,16 +2732,16 @@
       pointer-events: none;
       cursor: pointer;
       opacity: 0;
-      filter: blur(4px);
-      transform: translate3d(calc(-50% + var(--px)), calc(-50% + var(--py) + 14px), 0) scale(calc(0.86 * var(--scale, 1)));
+      transform: translate3d(-50%, -50%, 0) scale(0.32);
       transition:
-        opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--delay),
-        filter 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--delay),
+        left 1.05s cubic-bezier(0.22, 1, 0.36, 1) var(--delay),
+        top 1.05s cubic-bezier(0.22, 1, 0.36, 1) var(--delay),
+        opacity 0.65s ease var(--delay),
         transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
         border-color 0.24s ease,
         box-shadow 0.24s ease,
         background-color 0.24s ease;
-      will-change: transform, opacity;
+      will-change: transform, opacity, left, top;
     }
 
     .orbital-capsule::before {
@@ -2747,17 +2755,11 @@
     }
 
     body[data-phase="ready"] .orbital-capsule {
+      left: var(--x);
+      top: var(--y);
       opacity: var(--alpha, 0.92);
-      filter: blur(0);
       pointer-events: auto;
       transform: translate3d(calc(-50% + var(--px)), calc(-50% + var(--py)), 0) scale(var(--scale, 1));
-      animation: orb-drift var(--dur) ease-in-out calc(var(--delay) + 0.8s) infinite alternate;
-    }
-
-    @keyframes orb-drift {
-      0% { margin-top: 0px; margin-left: 0px; }
-      50% { margin-top: -7px; margin-left: 4px; }
-      100% { margin-top: 6px; margin-left: -4px; }
     }
 
     .orbital-capsule:hover,
@@ -2877,7 +2879,8 @@
     <a class="logo" href="index.html">Bidisha.</a>
     <nav class="nav" aria-label="Utility controls">
       <a class="resume-btn" href="./resume.html" target="_blank" rel="noopener noreferrer">↓ Resume</a>
-      <button class="theme-toggle" id="site-music-btn" type="button" aria-pressed="false" title="Play or pause background music">
+      <button class="theme-toggle" id="site-music-btn" type="button" aria-pressed="false"
+        title="Play or pause background music">
         <span aria-hidden="true">♫</span>
         <span id="site-music-label">Music</span>
       </button>
@@ -2904,6 +2907,7 @@
     <h1 class="name">Bidisha Dey</h1>
     <p class="tagline">Bio-tech &amp; creative AI</p>
 
+    <canvas id="orbital-burst" class="orbital-burst" aria-hidden="true"></canvas>
     <svg id="orbital-links" class="orbital-links" aria-hidden="true">
       <path id="orbital-beam" class="orbital-beam" d=""></path>
     </svg>
@@ -5545,16 +5549,105 @@
       });
     })();
 
-    // Floating Orbital Navigation Interactions (energy filament + parallax + smooth transitions)
+    // Floating Orbital Navigation Interactions (one-time particle burst + calm hover filament + parallax)
     (function () {
       const hero = document.getElementById("top");
       const nav = document.getElementById("orbital-nav");
       const beam = document.getElementById("orbital-beam");
+      const burstCanvas = document.getElementById("orbital-burst");
       if (!hero || !nav) return;
 
       const capsules = Array.from(nav.querySelectorAll(".orbital-capsule"));
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       let activeCap = null;
+      let burstPlayed = false;
+
+      // One-time particle explosion radiating outward when capsules flow into position
+      function triggerOrbitalBurst() {
+        if (burstPlayed || reduced || !burstCanvas) return;
+        burstPlayed = true;
+        const ctx = burstCanvas.getContext("2d");
+        if (!ctx) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = hero.clientWidth || window.innerWidth;
+        const h = hero.clientHeight || window.innerHeight;
+        burstCanvas.width = w * dpr;
+        burstCanvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const cx = w * 0.5;
+        const cy = h * 0.44;
+        const count = 96;
+        const particles = Array.from({ length: count }, (_, i) => {
+          const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+          const speed = 130 + Math.random() * 290;
+          return {
+            x: cx,
+            y: cy,
+            vx: Math.cos(ang) * speed,
+            vy: Math.sin(ang) * speed * 0.78,
+            r: 1.4 + Math.random() * 2.4,
+            life: 1,
+            decay: 0.72 + Math.random() * 0.45,
+            tint: Math.random() > 0.38 ? "127, 168, 163" : "240, 229, 200"
+          };
+        });
+        let ringR = 16;
+        let ringAlpha = 0.55;
+        let last = performance.now();
+
+        function step(now) {
+          const dt = Math.min(0.05, (now - last) / 1000);
+          last = now;
+          ctx.clearRect(0, 0, w, h);
+          let alive = false;
+
+          if (ringAlpha > 0.01) {
+            alive = true;
+            ringR += 480 * dt;
+            ringAlpha *= Math.exp(-dt * 2.8);
+            ctx.beginPath();
+            ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(142, 199, 191, ${ringAlpha.toFixed(3)})`;
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+          }
+
+          for (const p of particles) {
+            if (p.life <= 0.01) continue;
+            alive = true;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vx *= Math.exp(-dt * 2.1);
+            p.vy *= Math.exp(-dt * 2.1);
+            p.life -= p.decay * dt;
+            const a = Math.max(0, p.life);
+            ctx.fillStyle = `rgba(${p.tint}, ${(a * 0.85).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (alive) {
+            requestAnimationFrame(step);
+          } else {
+            ctx.clearRect(0, 0, w, h);
+          }
+        }
+        requestAnimationFrame(step);
+      }
+
+      if (document.body.dataset.phase === "ready") {
+        triggerOrbitalBurst();
+      } else {
+        const obs = new MutationObserver(() => {
+          if (document.body.dataset.phase === "ready") {
+            triggerOrbitalBurst();
+            obs.disconnect();
+          }
+        });
+        obs.observe(document.body, { attributes: true, attributeFilter: ["data-phase"] });
+      }
 
       function updateBeam(cap) {
         if (!beam || !cap || window.innerWidth <= 640) {
