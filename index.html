@@ -2840,7 +2840,7 @@
 
         <article class="card">
           <div class="card-demo" aria-hidden="true">
-            <video src="./videos/MedMate_demo.mp4" muted loop playsinline preload="metadata"></video>
+            <video src="./videos/MedMate_demo_web.mp4" muted loop playsinline preload="metadata"></video>
             <span class="card-demo-badge">Demo Preview</span>
           </div>
           <div>
@@ -4049,6 +4049,7 @@
           attribute float aRand;
           attribute float aPart;
           attribute vec2 aShade;
+          attribute vec3 aDisp;
 
           uniform float uTime;
           uniform float uAssemble;
@@ -4065,6 +4066,7 @@
           varying float vShine;
           varying float vGlint;
           varying float vPart;
+          varying float vScatter;
 
           mat3 rotY(float a) {
             float c = cos(a), s = sin(a);
@@ -4101,7 +4103,9 @@
               0.9 + r2 * 1.4
             ) * sin(e * 3.14159265) * 0.45;
 
-            vec3 worldPos = mix(startPos, home, e) + arc;
+            vec3 worldPos = mix(startPos, home, e) + arc + aDisp * e;
+            float dispLen = length(aDisp);
+            float scatterGlow = clamp(dispLen * 2.1, 0.0, 1.0);
 
             vec3 toLight = uLight - worldPos;
             float distSq = dot(toLight, toLight);
@@ -4139,7 +4143,7 @@
 
             float band = home.y - home.x * 0.5 - uShine;
             float shine = exp(-band * band * 4.0);
-            b += shine * 1.55;
+            b += shine * 1.55 + scatterGlow * 1.45;
 
             vec4 mvPosition = viewMatrix * vec4(worldPos, 1.0);
             float depth = max(-mvPosition.z, 0.1);
@@ -4149,9 +4153,10 @@
             vShine = shine;
             vGlint = glint;
             vPart = aPart;
+            vScatter = scatterGlow;
 
             gl_Position = projectionMatrix * mvPosition;
-            gl_PointSize = uSize * (0.45 + r2 * r2 * 1.3) * (1.0 + shine * 0.6) / depth;
+            gl_PointSize = uSize * (0.45 + r2 * r2 * 1.3) * (1.0 + shine * 0.6 + scatterGlow * 0.55) / depth;
           }
         `,
         fragmentShader: `
@@ -4164,6 +4169,7 @@
           varying float vShine;
           varying float vGlint;
           varying float vPart;
+          varying float vScatter;
 
           void main() {
             vec2 c = gl_PointCoord - vec2(0.5);
@@ -4171,7 +4177,7 @@
             if (r2 > 0.25) discard;
 
             float alpha = exp(-16.0 * r2) * vAlpha;
-            vec3 ink = mix(uInk, uCream, clamp(vShine * 0.6, 0.0, 1.0));
+            vec3 ink = mix(uInk, uCream, clamp(vShine * 0.6 + vScatter * 0.8, 0.0, 1.0));
             if (vPart > 3.5) {
               ink = mix(ink, uBlue, 0.6);
             }
@@ -4181,6 +4187,27 @@
           }
         `
       });
+
+      // Localized cursor disintegration & damped spring physics state
+      const PARTICLE_CONFIG = {
+        interactionRadius: 0.56,
+        repulsionStrength: 11.5,
+        turbulenceStrength: 2.8,
+        springStiffness: 22.0,
+        springDamping: 4.5,
+        zScatter: 0.72,
+        parallaxX: 0.24,
+        parallaxY: 0.14
+      };
+
+      const posArr = geometry.attributes.position.array;
+      const randArr = geometry.attributes.aRand.array;
+      const pCount = randArr.length;
+      const dispArr = new Float32Array(pCount * 3);
+      const velArr = new Float32Array(pCount * 3);
+      const dispAttr = new THREE.BufferAttribute(dispArr, 3);
+      dispAttr.setUsage(THREE.DynamicDrawUsage);
+      geometry.setAttribute("aDisp", dispAttr);
 
       const bustPoints = new THREE.Points(geometry, bustMaterial);
       bustPoints.frustumCulled = false;
@@ -4291,6 +4318,7 @@
         const distance = Math.max(2.35 / tan15, 1.7 / (tan15 * aspect));
 
         camera.aspect = aspect;
+        baseCamDist = distance;
         camera.position.set(0, -0.15, distance);
         camera.lookAt(target);
         camera.updateProjectionMatrix();
@@ -4330,10 +4358,14 @@
       const raycaster = new THREE.Raycaster();
       const ndc = new THREE.Vector2();
       const targetPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -2.6);
+      const bustPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.25);
       const planeHit = new THREE.Vector3();
+      const bustHit = new THREE.Vector3();
       const lightTarget = new THREE.Vector3(-1.4, 1.2, 1.6);
       const headState = new THREE.Vector2(0, 0);
       const headTarget = new THREE.Vector2(0, 0);
+      const camParallax = new THREE.Vector2(0, 0);
+      let baseCamDist = camera.position.z;
 
       let pointerActive = false;
       let lastTouchTime = -Infinity;
@@ -4430,11 +4462,15 @@
         }
 
         const touchExpired = lastTouchTime > 0 && (now - lastTouchTime > 1500);
+        let hitActive = false;
         if (pointerActive && !touchExpired) {
           ndc.set(pointerNdcX, pointerNdcY);
           raycaster.setFromCamera(ndc, camera);
           if (raycaster.ray.intersectPlane(targetPlane, planeHit)) {
             lightTarget.copy(planeHit);
+          }
+          if (assemble > 0.7 && raycaster.ray.intersectPlane(bustPlane, bustHit)) {
+            hitActive = true;
           }
           headTarget.set(0.5 * pointerNdcX, 0.18 * pointerNdcY);
 
@@ -4442,6 +4478,10 @@
           const headEase = 1 - Math.exp(-dt * 3);
           bustUniforms.uLight.value.lerp(lightTarget, lightEase);
           headState.lerp(headTarget, headEase);
+
+          const pEase = 1 - Math.exp(-dt * 2.5);
+          camParallax.x += (pointerNdcX * PARTICLE_CONFIG.parallaxX - camParallax.x) * pEase;
+          camParallax.y += (pointerNdcY * PARTICLE_CONFIG.parallaxY - camParallax.y) * pEase;
         } else {
           lightTarget.set(
             1.9 * Math.sin(0.45 * t),
@@ -4455,6 +4495,80 @@
           const orbitEase = 1 - Math.exp(-dt * 1.5);
           bustUniforms.uLight.value.lerp(lightTarget, orbitEase);
           headState.lerp(headTarget, orbitEase);
+
+          const pEase = 1 - Math.exp(-dt * 1.8);
+          camParallax.x += (0 - camParallax.x) * pEase;
+          camParallax.y += (0 - camParallax.y) * pEase;
+        }
+
+        // Smooth camera parallax
+        camera.position.set(camParallax.x, -0.15 + camParallax.y, baseCamDist);
+        camera.lookAt(target);
+
+        // Localized radial repulsion + turbulence + underdamped spring restoration
+        const R = PARTICLE_CONFIG.interactionRadius;
+        const R2 = R * R;
+        const repulse = PARTICLE_CONFIG.repulsionStrength;
+        const turb = PARTICLE_CONFIG.turbulenceStrength;
+        const stiff = PARTICLE_CONFIG.springStiffness;
+        const damp = PARTICLE_CONFIG.springDamping;
+        const zScat = PARTICLE_CONFIG.zScatter;
+        const hx = bustHit.x;
+        const hy = bustHit.y;
+        const sdt = Math.min(dt, 0.033);
+        let anyActive = false;
+
+        for (let i = 0; i < pCount; i++) {
+          const i3 = i * 3;
+          let dx = dispArr[i3];
+          let dy = dispArr[i3 + 1];
+          let dz = dispArr[i3 + 2];
+          let vx = velArr[i3];
+          let vy = velArr[i3 + 1];
+          let vz = velArr[i3 + 2];
+
+          let pushed = false;
+          if (hitActive) {
+            const rx = posArr[i3] - hx;
+            const ry = posArr[i3 + 1] - hy;
+            const distSq = rx * rx + ry * ry;
+            if (distSq < R2) {
+              pushed = true;
+              const dist = Math.sqrt(distSq) + 1e-4;
+              const falloff = 1 - dist / R;
+              const force = falloff * falloff * repulse;
+              const rnd = randArr[i];
+              const swirl = Math.sin(t * 6.0 + rnd * 62.83) * turb * falloff;
+              const nx = rx / dist;
+              const ny = ry / dist;
+              vx += (nx * force - ny * swirl) * sdt;
+              vy += (ny * force + nx * swirl) * sdt;
+              vz += (Math.cos(rnd * 91.7 + t * 4.0) * 0.6 + 0.5) * force * zScat * sdt;
+            }
+          }
+
+          if (pushed || (dx * dx + dy * dy + dz * dz) > 1e-6 || (vx * vx + vy * vy + vz * vz) > 1e-5) {
+            anyActive = true;
+            vx += (-dx * stiff - vx * damp) * sdt;
+            vy += (-dy * stiff - vy * damp) * sdt;
+            vz += (-dz * stiff - vz * damp) * sdt;
+            dx += vx * sdt;
+            dy += vy * sdt;
+            dz += vz * sdt;
+            dispArr[i3] = dx;
+            dispArr[i3 + 1] = dy;
+            dispArr[i3 + 2] = dz;
+            velArr[i3] = vx;
+            velArr[i3 + 1] = vy;
+            velArr[i3 + 2] = vz;
+          } else if (dx !== 0 || dy !== 0 || dz !== 0) {
+            dispArr[i3] = dispArr[i3 + 1] = dispArr[i3 + 2] = 0;
+            velArr[i3] = velArr[i3 + 1] = velArr[i3 + 2] = 0;
+          }
+        }
+
+        if (anyActive) {
+          dispAttr.needsUpdate = true;
         }
 
         bustUniforms.uHead.value.set(headState.x, -headState.y);
