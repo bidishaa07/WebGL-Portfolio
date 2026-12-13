@@ -2873,17 +2873,100 @@
       box-shadow: 0 0 10px rgba(127, 168, 163, 0.75);
     }
 
-    /* 1. 3D Holographic Contribution Matrix */
+    /* 1. GITHUB // NEXUS 3D Universe */
     .obs-galaxy-wrap {
       position: relative;
       width: 100%;
-      height: 400px;
-      border-radius: 12px;
+      height: 460px;
+      border-radius: 14px;
       overflow: hidden;
-      border: 1px solid rgba(127, 168, 163, 0.24);
-      background:
-        radial-gradient(ellipse 70% 55% at 50% 52%, rgba(127, 168, 163, 0.11) 0%, rgba(13, 16, 11, 0.96) 76%);
-      cursor: crosshair;
+      border: 1px solid rgba(127, 168, 163, 0.28);
+      background: #080b08;
+      box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.65);
+      cursor: grab;
+      touch-action: pan-y;
+    }
+
+    .obs-galaxy-wrap:active {
+      cursor: grabbing;
+    }
+
+    .obs-nexus-badge {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      z-index: 4;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(127, 168, 163, 0.30);
+      background: rgba(8, 11, 8, 0.72);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--color-tech);
+    }
+
+    .obs-nexus-detail-card {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      z-index: 5;
+      max-width: 280px;
+      padding: 11px 13px;
+      border-radius: 11px;
+      border: 1px solid rgba(240, 229, 200, 0.32);
+      background: rgba(10, 14, 10, 0.88);
+      box-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.85);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: var(--color-dots);
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .obs-nexus-detail-card.is-open {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .obs-nexus-detail-card strong {
+      display: block;
+      font-size: 12px;
+      color: var(--color-paper);
+      margin-bottom: 3px;
+    }
+
+    .obs-nexus-detail-links {
+      display: flex;
+      gap: 10px;
+      margin-top: 7px;
+    }
+
+    .obs-nexus-detail-links a {
+      color: var(--color-tech);
+      text-decoration: none;
+    }
+
+    .obs-nexus-detail-links a:hover {
+      color: var(--color-paper);
+    }
+
+    @media (max-width: 600px) {
+      .obs-galaxy-wrap {
+        height: 360px;
+      }
+      .obs-nexus-detail-card {
+        max-width: calc(100% - 28px);
+      }
     }
 
     .obs-matrix-tip {
@@ -3499,21 +3582,26 @@
           </div>
         </div>
 
-        <!-- 1. Interactive 3D Holographic Contribution Matrix (with Heatmap Fallback) -->
+        <!-- 1. GITHUB // NEXUS — Cinematic 3D Developer Universe -->
         <div class="obs-panel">
           <div class="obs-panel-head">
-            <span class="obs-panel-title">Contribution Matrix · 3D Holographic Calendar</span>
+            <span class="obs-panel-title">GITHUB // NEXUS · 3D Developer Universe</span>
             <div class="obs-actions">
               <span class="gh-sub-right" id="github-total">Loading contributions…</span>
               <button class="obs-pill is-on" id="obs-view-galaxy" type="button">Matrix</button>
+              <button class="obs-pill" id="obs-view-universe" type="button">Universe</button>
               <button class="obs-pill" id="obs-view-heatmap" type="button">Heatmap</button>
+              <button class="obs-pill" id="obs-cam-reset" type="button" title="Reset camera view">Reset</button>
+              <button class="obs-pill" id="obs-replay-btn" type="button" title="Replay awakening sequence">↻ Replay</button>
             </div>
           </div>
 
-          <div class="obs-galaxy-wrap" id="obs-galaxy-wrap" aria-label="Interactive 3D holographic GitHub contribution matrix">
+          <div class="obs-galaxy-wrap" id="obs-galaxy-wrap" aria-label="Interactive 3D GITHUB NEXUS developer universe">
+            <div class="obs-nexus-badge"><span class="gh-live-dot" aria-hidden="true"></span><span id="obs-nexus-phase">NEXUS // ONLINE</span></div>
+            <div class="obs-nexus-detail-card" id="obs-nexus-detail" aria-live="polite"></div>
             <div class="obs-matrix-tip" id="obs-matrix-tip" aria-hidden="true"></div>
             <div class="obs-galaxy-hud">
-              <div class="obs-readout" id="galaxy-readout">Hover or click any cell to inspect date &amp; contributions</div>
+              <div class="obs-readout" id="galaxy-readout">Drag to rotate · Scroll to zoom · Click cells or repo nodes</div>
               <label class="obs-timeline" for="galaxy-timeline">
                 <span id="galaxy-timeline-lbl">All Year</span>
                 <input id="galaxy-timeline" type="range" min="1" max="12" value="12" aria-label="Explore contribution history by months" />
@@ -4631,16 +4719,29 @@
         requestAnimationFrame(step);
       }
 
-      // View toggle: Galaxy / Heatmap
+      // View toggle: Matrix / Universe / Heatmap
+      const viewUniverseBtn = document.getElementById("obs-view-universe");
+      const camResetBtn = document.getElementById("obs-cam-reset");
+      const replayBtn = document.getElementById("obs-replay-btn");
+      const phaseLbl = document.getElementById("obs-nexus-phase");
+      const detailCard = document.getElementById("obs-nexus-detail");
+      let currentViewMode = "matrix";
+
       function setView(mode) {
-        const isGalaxy = mode === "galaxy";
-        if (galaxyWrap) galaxyWrap.classList.toggle("is-hidden", !isGalaxy);
-        if (heatmapWrap) heatmapWrap.classList.toggle("is-visible", !isGalaxy);
-        if (viewGalaxyBtn) viewGalaxyBtn.classList.toggle("is-on", isGalaxy);
-        if (viewHeatmapBtn) viewHeatmapBtn.classList.toggle("is-on", !isGalaxy);
-        obsTick(isGalaxy ? 720 : 560, 0.03);
+        const isHeatmap = mode === "heatmap";
+        currentViewMode = mode;
+        if (galaxyWrap) galaxyWrap.classList.toggle("is-hidden", isHeatmap);
+        if (heatmapWrap) heatmapWrap.classList.toggle("is-visible", isHeatmap);
+        if (viewGalaxyBtn) viewGalaxyBtn.classList.toggle("is-on", mode === "matrix" || mode === "galaxy");
+        if (viewUniverseBtn) viewUniverseBtn.classList.toggle("is-on", mode === "universe");
+        if (viewHeatmapBtn) viewHeatmapBtn.classList.toggle("is-on", isHeatmap);
+        if (galaxyController && !isHeatmap) {
+          galaxyController.setMode(mode === "universe" ? "universe" : "matrix");
+        }
+        obsTick(isHeatmap ? 560 : mode === "universe" ? 840 : 720, 0.03);
       }
-      if (viewGalaxyBtn) viewGalaxyBtn.addEventListener("click", () => setView("galaxy"));
+      if (viewGalaxyBtn) viewGalaxyBtn.addEventListener("click", () => setView("matrix"));
+      if (viewUniverseBtn) viewUniverseBtn.addEventListener("click", () => setView("universe"));
       if (viewHeatmapBtn) viewHeatmapBtn.addEventListener("click", () => setView("heatmap"));
 
       // Format bytes helper
@@ -4798,8 +4899,215 @@
           plate.position.y = -0.015;
           root.add(plate);
 
+          // ─── GITHUB // NEXUS: Orbital Gyroscope Rings + Energy Core + Shockwave + Burst Particles ───
+          const ringMat1 = new THREE.MeshBasicMaterial({
+            color: 0x7fa8a3, transparent: true, opacity: 0.24, side: THREE.DoubleSide
+          });
+          const ring1 = new THREE.Mesh(new THREE.TorusGeometry(fw * 1.18, 0.018, 8, 96), ringMat1);
+          ring1.rotation.x = Math.PI * 0.44;
+          ring1.rotation.y = 0.14;
+          root.add(ring1);
+
+          const ringMat2 = new THREE.MeshBasicMaterial({
+            color: 0xc9d4b8, transparent: true, opacity: 0.16, side: THREE.DoubleSide
+          });
+          const ring2 = new THREE.Mesh(new THREE.TorusGeometry(fw * 1.38, 0.012, 8, 96), ringMat2);
+          ring2.rotation.x = Math.PI * 0.56;
+          ring2.rotation.z = -0.18;
+          root.add(ring2);
+
+          // Awakening Energy Core (ignites at t=0, expands & fades cleanly as Matrix materializes)
+          const coreMat = new THREE.MeshBasicMaterial({
+            color: 0xf0e5c8, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending
+          });
+          const coreMesh = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 24), coreMat);
+          coreMesh.position.set(0, 0.65, 0);
+          root.add(coreMesh);
+
+          const haloMat = new THREE.MeshBasicMaterial({
+            color: 0x7fa8a3, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending
+          });
+          const haloMesh = new THREE.Mesh(new THREE.SphereGeometry(0.95, 24, 24), haloMat);
+          haloMesh.position.set(0, 0.65, 0);
+          root.add(haloMesh);
+
+          // Expanding Shockwave Ring
+          const shockMat = new THREE.MeshBasicMaterial({
+            color: 0x8ec7bf, transparent: true, opacity: 0.0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+          });
+          const shockRing = new THREE.Mesh(new THREE.RingGeometry(0.88, 1.0, 72), shockMat);
+          shockRing.rotation.x = -Math.PI * 0.5;
+          shockRing.position.set(0, 0.2, 0);
+          root.add(shockRing);
+
+          // 1,200 Controlled Awakening / Explosion Particles -> converge into the Matrix footprint
+          const burstN = 1200;
+          const bStart = new Float32Array(burstN * 3);
+          const bMid = new Float32Array(burstN * 3);
+          const bEnd = new Float32Array(burstN * 3);
+          const bPos = new Float32Array(burstN * 3);
+          const bCol = new Float32Array(burstN * 3);
+          const bPal = [
+            new THREE.Color(0x528f82),
+            new THREE.Color(0x7fa8a3),
+            new THREE.Color(0xc9d4b8),
+            new THREE.Color(0xf0e5c8)
+          ];
+          for (let i = 0; i < burstN; i++) {
+            const i3 = i * 3;
+            const ang = Math.random() * Math.PI * 2;
+            const elev = (Math.random() - 0.5) * Math.PI;
+            const rGather = 1.6 + Math.random() * 2.8;
+            bStart[i3] = Math.cos(ang) * Math.cos(elev) * rGather;
+            bStart[i3 + 1] = 0.65 + Math.sin(elev) * rGather * 0.7;
+            bStart[i3 + 2] = Math.sin(ang) * Math.cos(elev) * rGather;
+
+            const rBurst = 4.2 + Math.random() * 6.8;
+            bMid[i3] = Math.cos(ang) * Math.cos(elev) * rBurst;
+            bMid[i3 + 1] = 0.65 + Math.sin(elev) * rBurst * 0.58;
+            bMid[i3 + 2] = Math.sin(ang) * Math.cos(elev) * rBurst;
+
+            // Land cleanly across the 53x7 matrix footprint
+            bEnd[i3] = (Math.random() - 0.5) * fw * 1.95;
+            bEnd[i3 + 1] = 0.05 + Math.random() * 0.95;
+            bEnd[i3 + 2] = (Math.random() - 0.5) * fd * 1.95;
+
+            const cc = bPal[i % bPal.length];
+            bCol[i3] = cc.r; bCol[i3 + 1] = cc.g; bCol[i3 + 2] = cc.b;
+          }
+          const burstGeom = new THREE.BufferGeometry();
+          burstGeom.setAttribute("position", new THREE.BufferAttribute(bPos, 3));
+          burstGeom.setAttribute("color", new THREE.BufferAttribute(bCol, 3));
+          const burstMat = new THREE.PointsMaterial({
+            size: 0.14, vertexColors: true, transparent: true, opacity: 0.0,
+            depthWrite: false, blending: THREE.AdditiveBlending
+          });
+          const burstPts = new THREE.Points(burstGeom, burstMat);
+          root.add(burstPts);
+
+          // ─── Orbiting Repository Nodes & Connected Technology Constellation ───
+          const liveRepos = Array.isArray(state.repos) ? state.repos : [];
+          const priorityNames = ["aurorahr", "cybernexus", "groute", "medmate", "webgl-portfolio"];
+          const rankedRepos = [...liveRepos].sort((a, b) => {
+            const ia = priorityNames.findIndex((p) => a.name.toLowerCase().includes(p));
+            const ib = priorityNames.findIndex((p) => b.name.toLowerCase().includes(p));
+            if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+            return (b.stargazers_count || 0) - (a.stargazers_count || 0);
+          }).slice(0, 6);
+
+          const repoMeshes = [];
+          const techMeshes = [];
+          const filamentLines = [];
+          const techMap = new Map();
+          const orbitGroup = new THREE.Group();
+          root.add(orbitGroup);
+
+          rankedRepos.forEach((r, i) => {
+            const ang = (i / Math.max(1, rankedRepos.length)) * Math.PI * 2 + 0.4;
+            const rx = Math.cos(ang) * (fw * 1.18);
+            const rz = Math.sin(ang) * (fd * 2.5 + 3.2);
+            const ry = 1.15 + Math.sin(ang * 2.0) * 0.45;
+            const mat = new THREE.MeshBasicMaterial({ color: 0xf0e5c8, transparent: true, opacity: 0.92 });
+            const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), mat);
+            mesh.position.set(rx, ry, rz);
+            mesh.userData = { type: "repo", repo: r, homePos: new THREE.Vector3(rx, ry, rz) };
+            orbitGroup.add(mesh);
+            repoMeshes.push(mesh);
+
+            const lang = r.language || "Code";
+            if (!techMap.has(lang)) techMap.set(lang, []);
+            techMap.get(lang).push(mesh);
+          });
+
+          const techEntries = Array.from(techMap.entries());
+          techEntries.forEach(([lang, linkedRepos], i) => {
+            const ang = (i / Math.max(1, techEntries.length)) * Math.PI * 2 + 1.1;
+            const tx = Math.cos(ang) * (fw * 1.38);
+            const tz = Math.sin(ang) * (fd * 2.8 + 4.1);
+            const ty = 2.35 + Math.cos(ang * 2.0) * 0.35;
+            const mat = new THREE.MeshBasicMaterial({ color: 0x7fa8a3, transparent: true, opacity: 0.85 });
+            const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.18, 0), mat);
+            mesh.position.set(tx, ty, tz);
+            mesh.userData = { type: "tech", lang, linked: linkedRepos };
+            orbitGroup.add(mesh);
+            techMeshes.push(mesh);
+
+            linkedRepos.forEach((rm) => {
+              const fg = new THREE.BufferGeometry().setFromPoints([rm.position.clone(), mesh.position.clone()]);
+              const fm = new THREE.LineBasicMaterial({ color: 0x7fa8a3, transparent: true, opacity: 0.28 });
+              const fl = new THREE.Line(fg, fm);
+              fl.userData = { repoMesh: rm, techMesh: mesh };
+              orbitGroup.add(fl);
+              filamentLines.push(fl);
+            });
+          });
+
+          const allOrbitNodes = [...repoMeshes, ...techMeshes];
+
+          function showNodeDetail(data) {
+            if (!detailCard) return;
+            if (!data) {
+              detailCard.classList.remove("is-open");
+              return;
+            }
+            if (data.type === "repo") {
+              const r = data.repo;
+              const demo = r.homepage ? `<a href="${r.homepage}" target="_blank" rel="noopener noreferrer">Live Demo →</a>` : "";
+              detailCard.innerHTML = `<strong>${r.name}</strong><div>${r.description || "Public repository on GitHub."}</div><div style="margin-top:4px;color:var(--color-muted);">${r.language || "Code"} · ${r.stargazers_count || 0}★ · ${(r.pushed_at || "").slice(0, 10)}</div><div class="obs-nexus-detail-links"><a href="${r.html_url}" target="_blank" rel="noopener noreferrer">GitHub →</a>${demo}</div>`;
+            } else {
+              detailCard.innerHTML = `<strong>${data.lang}</strong><div>Illuminating ${data.linked.length} connected repositor${data.linked.length === 1 ? "y" : "ies"} in the Nexus.</div>`;
+            }
+            detailCard.classList.add("is-open");
+          }
+
+          // Camera drag-orbit + zoom + cinematic focus glide
+          let yaw = -0.14;
+          let pitch = 0.08;
+          let targetYaw = -0.14;
+          let targetPitch = 0.08;
+          let zoomMul = 1.0;
+          let targetZoomMul = 1.0;
+          let camTargetGoal = new THREE.Vector3(0, 0.12, 0);
+          let camLookCurrent = new THREE.Vector3(0, 0.12, 0);
+          let baseFitDist = 11.2;
+          let dragging = false;
+          let dragMoved = false;
+          let lastDX = 0, lastDY = 0;
+
+          function applyCameraMode(mode) {
+            if (mode === "universe") {
+              targetZoomMul = 1.38;
+              targetPitch = 0.18;
+              camTargetGoal.set(0, 0.55, 0);
+            } else {
+              targetZoomMul = 1.0;
+              targetPitch = 0.06;
+              targetYaw = -0.14;
+              camTargetGoal.set(0, 0.12, 0);
+              showNodeDetail(null);
+              filamentLines.forEach((l) => { l.material.opacity = 0.28; });
+            }
+          }
+
+          let nexusStart = performance.now();
+          let matrixReady = false;
+          if (replayBtn) {
+            replayBtn.onclick = () => {
+              nexusStart = performance.now();
+              matrixReady = false;
+              for (let i = 0; i < n; i++) curH[i] = 0.015;
+              obsTick(880, 0.05);
+            };
+          }
+          if (camResetBtn) {
+            camResetBtn.onclick = () => {
+              applyCameraMode(currentViewMode === "universe" ? "universe" : "matrix");
+              obsTick(580, 0.03);
+            };
+          }
+
           // Visually separate, delicate ambient dust drifting softly around the matrix
-          const dustCount = 90;
+          const dustCount = 340;
           const dustPos = new Float32Array(dustCount * 3);
           for (let i = 0; i < dustCount; i++) {
             dustPos[i * 3] = (Math.random() - 0.5) * (fw * 2.5);
@@ -4929,6 +5237,9 @@
           galaxyController = {
             setMonths(m) {
               applyRange(m);
+            },
+            setMode(m) {
+              applyCameraMode(m);
             }
           };
           if (timelineInput) applyRange(Number(timelineInput.value));
@@ -4940,12 +5251,9 @@
 
           function resize() {
             const w = galaxyWrap.clientWidth || 800;
-            const h = galaxyWrap.clientHeight || 400;
+            const h = galaxyWrap.clientHeight || 460;
             camera.aspect = w / Math.max(1, h);
-            // Fit matrix wide and dramatic across available container
-            const fitDist = Math.max(9.8, (fw * 2.25) / Math.max(0.75, camera.aspect * Math.tan(THREE.MathUtils.degToRad(17))));
-            camera.position.set(0, fitDist * 0.50, fitDist * 0.72);
-            camera.lookAt(0, 0.12, 0);
+            baseFitDist = Math.max(10.0, (fw * 2.25) / Math.max(0.75, camera.aspect * Math.tan(THREE.MathUtils.degToRad(17))));
             camera.updateProjectionMatrix();
             renderer.setSize(w, h, false);
           }
@@ -4957,7 +5265,7 @@
 
           function syncTheme(theme) {
             const light = theme === "light";
-            const bgHex = light ? 0xebe8dc : 0x0d100b;
+            const bgHex = light ? 0xebe8dc : 0x080b08;
             renderer.setClearColor(bgHex, 1);
             scene.fog.color.setHex(bgHex);
             gridMat.color.setHex(light ? 0x2c4236 : 0x7fa8a3);
@@ -4969,19 +5277,51 @@
 
           const raycaster = new THREE.Raycaster();
           const ndc = new THREE.Vector2(99, 99);
-          let targetRotY = -0.14;
-          let targetRotX = 0.06;
+
+          galaxyWrap.addEventListener("pointerdown", (e) => {
+            if (e.target.closest(".obs-timeline, .obs-nexus-detail-card")) return;
+            dragging = true;
+            dragMoved = false;
+            lastDX = e.clientX;
+            lastDY = e.clientY;
+          });
+
+          window.addEventListener("pointerup", () => {
+            dragging = false;
+          });
+
+          galaxyWrap.addEventListener("wheel", (e) => {
+            if (!galaxyWrap.matches(":hover")) return;
+            e.preventDefault();
+            targetZoomMul = Math.max(0.58, Math.min(2.1, targetZoomMul + e.deltaY * 0.0009));
+          }, { passive: false });
 
           galaxyWrap.addEventListener("pointermove", (e) => {
             const r = galaxyWrap.getBoundingClientRect();
             const px = e.clientX - r.left;
             const py = e.clientY - r.top;
             ndc.set((px / r.width) * 2 - 1, -(py / r.height) * 2 + 1);
-            targetRotY = ndc.x * 0.28;
-            targetRotX = 0.05 - ndc.y * 0.13;
-            cursorLight.position.set(ndc.x * fw, 2.8, -ndc.y * fd * 1.4);
+            cursorLight.position.set(ndc.x * fw * 1.1, 2.8, -ndc.y * fd * 1.5);
+
+            if (dragging) {
+              const dx = e.clientX - lastDX;
+              const dy = e.clientY - lastDY;
+              if (Math.hypot(dx, dy) > 2) dragMoved = true;
+              lastDX = e.clientX;
+              lastDY = e.clientY;
+              targetYaw += dx * 0.0065;
+              targetPitch = Math.max(-0.22, Math.min(0.62, targetPitch + dy * 0.0045));
+              return;
+            }
 
             raycaster.setFromCamera(ndc, camera);
+            const nodeHits = raycaster.intersectObjects(allOrbitNodes);
+            if (nodeHits.length) {
+              if (matrixTip) matrixTip.classList.remove("is-visible");
+              galaxyWrap.style.cursor = "pointer";
+              return;
+            }
+
             const hits = raycaster.intersectObject(blockMesh);
             const newHover = hits.length && hits[0].instanceId !== undefined ? hits[0].instanceId : -1;
 
@@ -5004,7 +5344,7 @@
               galaxyWrap.style.cursor = "pointer";
             } else if (matrixTip) {
               matrixTip.classList.remove("is-visible");
-              galaxyWrap.style.cursor = "crosshair";
+              galaxyWrap.style.cursor = "grab";
             }
           });
 
@@ -5017,14 +5357,33 @@
               capMesh.instanceColor.needsUpdate = true;
             }
             if (matrixTip) matrixTip.classList.remove("is-visible");
-            targetRotY = -0.14;
-            targetRotX = 0.06;
           });
 
           galaxyWrap.addEventListener("click", (e) => {
+            if (dragMoved || e.target.closest(".obs-timeline, .obs-nexus-detail-card")) return;
             const r = galaxyWrap.getBoundingClientRect();
             ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
             raycaster.setFromCamera(ndc, camera);
+
+            // Check orbiting repo/tech nodes first for cinematic focus glide
+            const nodeHits = raycaster.intersectObjects(allOrbitNodes);
+            if (nodeHits.length) {
+              const hitMesh = nodeHits[0].object;
+              const d = hitMesh.userData;
+              showNodeDetail(d);
+              const worldTarget = new THREE.Vector3();
+              hitMesh.getWorldPosition(worldTarget);
+              camTargetGoal.copy(worldTarget).multiplyScalar(0.55);
+              targetZoomMul = d.type === "repo" ? 0.92 : 1.15;
+              filamentLines.forEach((l) => {
+                const match = l.userData.repoMesh === hitMesh || l.userData.techMesh === hitMesh;
+                l.material.opacity = match ? 0.92 : 0.08;
+              });
+              obsTick(d.type === "repo" ? 860 : 700, 0.045);
+              return;
+            }
+
+            // Otherwise check contribution matrix cells
             const hits = raycaster.intersectObject(blockMesh);
             const prevLock = lockedIdx;
             if (hits.length && hits[0].instanceId !== undefined) {
@@ -5032,6 +5391,8 @@
               lockedIdx = lockedIdx === id ? -1 : id;
             } else {
               lockedIdx = -1;
+              showNodeDetail(null);
+              filamentLines.forEach((l) => { l.material.opacity = 0.28; });
             }
             if (prevLock >= 0) updateCellColor(prevLock);
             if (lockedIdx >= 0) {
@@ -5039,26 +5400,96 @@
               if (readoutEl) readoutEl.textContent = `LOCKED · ${formatReadout(items[lockedIdx])}`;
               obsTick(items[lockedIdx].count > 0 ? 780 : 440, 0.04);
             } else if (readoutEl) {
-              readoutEl.textContent = "Hover or click any cell to inspect date & contributions";
-              obsTick(480, 0.03);
+              readoutEl.textContent = "Drag to rotate · Scroll to zoom · Click cells or repo nodes";
             }
             blockMesh.instanceColor.needsUpdate = true;
             capMesh.instanceColor.needsUpdate = true;
           });
 
-          const tStart = performance.now();
-          let lastNow = tStart;
+          let lastNow = performance.now();
           function loop(now) {
             if (!galaxyWrap.isConnected) return;
             const dt = Math.min(0.05, (now - lastNow) / 1000);
             lastNow = now;
-            const t = (now - tStart) / 1000;
-            const riseEase = 1 - Math.exp(-dt * 6.5);
+            const t = (now - nexusStart) / 1000;
 
-            // Smoothly rise/settle each cell height & update instanced transforms
+            // ── One-time Awakening Sequence (0..4.2s) ──
+            if (t < 4.2) {
+              if (phaseLbl) {
+                phaseLbl.textContent = t < 1.1 ? "NEXUS // CORE IGNITION" : t < 2.4 ? "NEXUS // PARTICLE BURST" : "NEXUS // MATERIALIZING";
+              }
+              if (t < 1.1) {
+                const p = t / 1.1;
+                const e = p * p * (3 - 2 * p);
+                coreMat.opacity = e * 0.95;
+                haloMat.opacity = e * 0.35;
+                coreMesh.scale.setScalar(0.35 + e * 0.85);
+                haloMesh.scale.setScalar(0.5 + e * 1.15);
+                burstMat.opacity = e * 0.85;
+                for (let i = 0; i < burstN; i++) {
+                  const i3 = i * 3;
+                  bPos[i3] = bStart[i3] * (1 - e * 0.85);
+                  bPos[i3 + 1] = 0.65 + (bStart[i3 + 1] - 0.65) * (1 - e * 0.85);
+                  bPos[i3 + 2] = bStart[i3 + 2] * (1 - e * 0.85);
+                }
+              } else if (t < 2.4) {
+                const p = (t - 1.1) / 1.3;
+                const e = 1 - Math.pow(1 - p, 3);
+                coreMat.opacity = Math.max(0, 0.95 * (1 - p * 1.25));
+                haloMat.opacity = Math.max(0, 0.35 * (1 - p * 1.2));
+                shockMat.opacity = (1 - p) * 0.72;
+                shockRing.scale.setScalar(0.6 + e * fw * 1.65);
+                burstMat.opacity = 0.92;
+                for (let i = 0; i < burstN; i++) {
+                  const i3 = i * 3;
+                  bPos[i3] = bMid[i3] * e;
+                  bPos[i3 + 1] = 0.65 + (bMid[i3 + 1] - 0.65) * e;
+                  bPos[i3 + 2] = bMid[i3 + 2] * e;
+                }
+              } else {
+                const p = Math.min(1, (t - 2.4) / 1.8);
+                const e = p * p * (3 - 2 * p);
+                coreMat.opacity = 0;
+                haloMat.opacity = 0;
+                shockMat.opacity = 0;
+                burstMat.opacity = (1 - e) * 0.82;
+                for (let i = 0; i < burstN; i++) {
+                  const i3 = i * 3;
+                  bPos[i3] = bMid[i3] + (bEnd[i3] - bMid[i3]) * e;
+                  bPos[i3 + 1] = bMid[i3 + 1] + (bEnd[i3 + 1] - bMid[i3 + 1]) * e;
+                  bPos[i3 + 2] = bMid[i3 + 2] + (bEnd[i3 + 2] - bMid[i3 + 2]) * e;
+                }
+              }
+              burstGeom.attributes.position.needsUpdate = true;
+            } else if (!matrixReady) {
+              matrixReady = true;
+              burstMat.opacity = 0;
+              coreMat.opacity = 0;
+              haloMat.opacity = 0;
+              shockMat.opacity = 0;
+              if (phaseLbl) phaseLbl.textContent = "NEXUS // ONLINE";
+            }
+
+            // Smooth camera orbit + zoom + glide
+            const camEase = 1 - Math.exp(-dt * 5.2);
+            yaw += (targetYaw - yaw) * camEase;
+            pitch += (targetPitch - pitch) * camEase;
+            zoomMul += (targetZoomMul - zoomMul) * camEase;
+            camLookCurrent.lerp(camTargetGoal, camEase);
+            const dist = baseFitDist * zoomMul;
+            camera.position.set(
+              camLookCurrent.x + Math.sin(yaw) * Math.cos(pitch) * dist,
+              camLookCurrent.y + (0.48 + Math.sin(pitch) * 0.55) * dist,
+              camLookCurrent.z + Math.cos(yaw) * Math.cos(pitch) * dist * 0.78
+            );
+            camera.lookAt(camLookCurrent);
+
+            // Smoothly rise/settle each holographic block height
+            const riseFactor = t < 2.2 ? 0.04 : Math.min(1, (t - 2.2) / 1.4);
+            const riseEase = 1 - Math.exp(-dt * 6.5);
             for (let i = 0; i < n; i++) {
               const boost = i === lockedIdx ? 0.22 : i === hoveredIdx ? 0.14 : 0;
-              const goal = tgtH[i] + boost;
+              const goal = (tgtH[i] * riseFactor) + boost;
               curH[i] += (goal - curH[i]) * riseEase;
               const h = Math.max(0.02, curH[i]);
               dummy.position.set(cellX[i], h * 0.5, cellZ[i]);
@@ -5074,12 +5505,14 @@
             blockMesh.instanceMatrix.needsUpdate = true;
             capMesh.instanceMatrix.needsUpdate = true;
 
-            // Calm, sophisticated idle sway + mouse-responsive 3D perspective
-            const idleY = Math.sin(t * 0.28) * 0.08;
-            const idleX = Math.cos(t * 0.22) * 0.025;
-            root.rotation.y += (targetRotY + idleY - root.rotation.y) * 0.045;
-            root.rotation.x += (targetRotX + idleX - root.rotation.x) * 0.05;
-            ambientDust.position.y = Math.sin(t * 0.35) * 0.12;
+            // Calm living orbital motion
+            ring1.rotation.z = t * 0.08;
+            ring2.rotation.y = -t * 0.055;
+            orbitGroup.rotation.y = Math.sin(t * 0.09) * 0.14;
+            repoMeshes.forEach((m, idx) => { m.rotation.y = t * 0.7 + idx; });
+            techMeshes.forEach((m, idx) => { m.rotation.x = t * 0.5 + idx; });
+            ambientDust.position.y = Math.sin(t * 0.35) * 0.16;
+            ambientDust.rotation.y = t * 0.02;
 
             renderer.render(scene, camera);
             requestAnimationFrame(loop);
