@@ -3510,17 +3510,18 @@
     const RING_RADIUS_PX = 92;
 
     const PARTICLE_CONFIG = {
-      interactionRadius: 0.72,   // Organic scatter reach around cursor
-      repulsionStrength: 11.5,   // Controlled, delicate dust dispersion
-      turbulenceStrength: 2.3,   // Subtle air turbulence without noisy clouds
-      springStiffness: 18.5,     // Smooth elastic restoration back to 3D home
-      springDamping: 4.9,        // Clean settling with soft organic overshoot
-      sandGravity: 6.4,          // Gentle downward sand-like cascading gravity
-      zScatter: 0.52,            // Controlled 3D depth scatter
-      revealGain: 430,           // Crisp, recognizable photo reveal through gaps
-      activeFraction: 0.54,      // Participate ~54% on hover to keep silhouette clean
-      maxSpeed: 6.2,             // Clamp velocity to prevent runaway streaks
-      maxDisp: 1.35,             // Clamp displacement to prevent boundary artifacts
+      interactionRadius: 0.50,   // Tight, localized organic scatter region
+      repulsionStrength: 9.8,    // Delicate, controlled sand disturbance
+      turbulenceStrength: 2.0,   // Subtle air turbulence without noisy clouds
+      springStiffness: 19.0,     // Smooth elastic restoration back to 3D home
+      springDamping: 5.1,        // Clean settling with soft organic overshoot
+      sandGravity: 5.8,          // Gentle downward sand-like cascading gravity
+      zScatter: 0.45,            // Controlled 3D depth scatter
+      revealGain: 285,           // Moderate reveal (~34% lower) for 85-90% particle dominance
+      revealStrength: 0.68,      // Configurable max photo visibility through particle gaps
+      activeFraction: 0.48,      // Keep ~52% steady to preserve strong silhouette
+      maxSpeed: 5.8,             // Clamp velocity to prevent runaway streaks
+      maxDisp: 1.25,             // Clamp displacement to prevent boundary artifacts
       parallaxX: 0.48,           // True 3D camera parallax X
       parallaxY: 0.24            // True 3D camera parallax Y
     };
@@ -3809,6 +3810,7 @@
       photoTex.colorSpace = THREE.SRGBColorSpace;
       photoTex.minFilter = THREE.LinearFilter;
       photoTex.magFilter = THREE.LinearFilter;
+      photoTex.generateMipmaps = false;
       photoTex.wrapS = THREE.ClampToEdgeWrapping;
       photoTex.wrapT = THREE.ClampToEdgeWrapping;
 
@@ -3839,6 +3841,8 @@
       const revealTex = new THREE.DataTexture(revealData, REVEAL_RES, REVEAL_RES, THREE.RedFormat, THREE.UnsignedByteType);
       revealTex.magFilter = THREE.LinearFilter;
       revealTex.minFilter = THREE.LinearFilter;
+      revealTex.generateMipmaps = false;
+      revealTex.unpackAlignment = 1;
       revealTex.wrapS = THREE.ClampToEdgeWrapping;
       revealTex.wrapT = THREE.ClampToEdgeWrapping;
       revealTex.needsUpdate = true;
@@ -3858,7 +3862,8 @@
           uPhoto: { value: photoTex },
           uRevealMap: { value: revealTex },
           uHead: sharedUniforms.uHead,
-          uAssemble: sharedUniforms.uAssemble
+          uAssemble: sharedUniforms.uAssemble,
+          uRevealStrength: { value: PARTICLE_CONFIG.revealStrength }
         },
         transparent: true,
         depthWrite: false,
@@ -3889,14 +3894,16 @@
           uniform sampler2D uPhoto;
           uniform sampler2D uRevealMap;
           uniform float uAssemble;
+          uniform float uRevealStrength;
           varying vec2 vUv;
 
           void main() {
+            if (vUv.x < 0.01 || vUv.x > 0.99 || vUv.y < 0.01 || vUv.y > 0.99) discard;
             vec4 photo = texture2D(uPhoto, vUv);
             if (photo.a < 0.04) discard;
             float chestFade = smoothstep(0.125, 0.195, vUv.y);
             float reveal = texture2D(uRevealMap, vUv).r;
-            float mask = smoothstep(0.04, 0.30, reveal) * smoothstep(0.75, 1.0, uAssemble) * chestFade;
+            float mask = smoothstep(0.16, 0.56, reveal) * smoothstep(0.75, 1.0, uAssemble) * chestFade * uRevealStrength;
             if (mask < 0.005) discard;
             gl_FragColor = vec4(photo.rgb, photo.a * mask);
           }
@@ -3942,12 +3949,13 @@
           uniform vec3 uLight;
           uniform vec3 uRingCenter;
           uniform float uRingRadius;
-          uniform sampler2D uRevealMap;
 
+          varying vec2 vUv;
           varying float vBrightness;
           varying float vAlpha;
           varying float vScatter;
           varying float vEdge;
+          varying float vDispLen;
 
           mat3 rotY(float a) {
             float c = cos(a), s = sin(a);
@@ -3991,8 +3999,6 @@
 
             float dispLen = length(aDisp);
             float scatterGlow = clamp(dispLen * 1.45, 0.0, 1.0);
-            float revealHere = texture2D(uRevealMap, aUv).r;
-            float revealDim = mix(1.0, 0.24, smoothstep(0.06, 0.34, revealHere));
 
             // Subtle twinkling + cursor light falloff
             float twinkle = 0.85 + 0.15 * sin(uTime * 3.2 + aRand * 120.0);
@@ -4005,14 +4011,16 @@
             float b = (0.30 + aLuma * 0.74 + aEdge * 0.72 + lit * 0.56 + scatterGlow * 0.36) * twinkle;
             b *= mix(0.62, 1.18, depthBoost) * (0.72 + r2 * 0.48);
 
-            // Fade displaced grains gently into delicate glowing dust so the photo reads clearly
-            float holeAlpha = mix(1.0, 0.46, smoothstep(0.10, 0.78, dispLen));
+            // Keep golden dust visible while opening subtle gaps for real photo glimpses
+            float holeAlpha = mix(1.0, 0.58, smoothstep(0.14, 0.82, dispLen));
 
             vec4 mvPosition = viewMatrix * vec4(worldPos, 1.0);
             float depth = max(-mvPosition.z, 0.1);
 
+            vUv = aUv;
+            vDispLen = dispLen;
             vBrightness = b;
-            vAlpha = mix(0.75, 1.0, e) * holeAlpha * mix(revealDim, 1.0, smoothstep(0.12, 0.42, dispLen) * 0.55);
+            vAlpha = mix(0.75, 1.0, e) * holeAlpha;
             vScatter = scatterGlow;
             vEdge = aEdge;
 
@@ -4024,18 +4032,24 @@
           uniform vec3 uInk;
           uniform vec3 uBlue;
           uniform vec3 uCream;
+          uniform sampler2D uRevealMap;
 
+          varying vec2 vUv;
           varying float vBrightness;
           varying float vAlpha;
           varying float vScatter;
           varying float vEdge;
+          varying float vDispLen;
 
           void main() {
             vec2 c = gl_PointCoord - vec2(0.5);
             float r2 = dot(c, c);
             if (r2 > 0.25) discard;
 
-            float alpha = exp(-15.0 * r2) * vAlpha;
+            float revealHere = texture2D(uRevealMap, clamp(vUv, 0.0, 1.0)).r;
+            float revealDim = mix(1.0, 0.68, smoothstep(0.16, 0.52, revealHere));
+            float finalAlpha = vAlpha * mix(revealDim, 1.0, smoothstep(0.12, 0.42, vDispLen) * 0.45);
+            float alpha = exp(-15.0 * r2) * finalAlpha;
             vec3 ink = mix(uInk, uCream, clamp(vEdge * 0.45 + vScatter * 0.38, 0.0, 1.0));
             ink = mix(ink, uBlue, clamp((1.0 - vEdge) * 0.08, 0.0, 0.08));
 
@@ -4297,13 +4311,23 @@
         const touchExpired = lastTouchTime > 0 && (now - lastTouchTime > 1500);
         let hitActive = false;
         if (pointerActive && !touchExpired) {
+          camera.updateMatrixWorld();
           ndc.set(pointerNdcX, pointerNdcY);
           raycaster.setFromCamera(ndc, camera);
           if (raycaster.ray.intersectPlane(targetPlane, planeHit)) {
+            planeHit.x = Math.max(-4.5, Math.min(4.5, planeHit.x));
+            planeHit.y = Math.max(-3.0, Math.min(3.0, planeHit.y));
             lightTarget.copy(planeHit);
           }
           if (assemble > 0.72 && raycaster.ray.intersectPlane(bustPlane, bustHit)) {
-            hitActive = true;
+            if (
+              Number.isFinite(bustHit.x) &&
+              Number.isFinite(bustHit.y) &&
+              bustHit.x >= -2.4 && bustHit.x <= 2.4 &&
+              bustHit.y >= -2.4 && bustHit.y <= 2.1
+            ) {
+              hitActive = true;
+            }
           }
           headTarget.set(0.42 * pointerNdcX, 0.16 * pointerNdcY);
 
@@ -4424,11 +4448,12 @@
 
           if (pushed || d2 > 1e-6 || v2 > 1e-5) {
             anyActive = true;
-            // Underdamped spring pulls sand grains smoothly back home
-            const springMul = pushed ? 0.52 : 1.0;
-            vx += (-dx * stiff * springMul - vx * damp) * sdt;
-            vy += (-dy * stiff * springMul - vy * damp) * sdt;
-            vz += (-dz * stiff * springMul - vz * damp) * sdt;
+            // Underdamped spring pulls sand grains smoothly back home; damp faster when released
+            const springMul = pushed ? 0.56 : 1.15;
+            const dampMul = pushed ? damp : damp * 1.2;
+            vx += (-dx * stiff * springMul - vx * dampMul) * sdt;
+            vy += (-dy * stiff * springMul - vy * dampMul) * sdt;
+            vz += (-dz * stiff * springMul - vz * dampMul) * sdt;
 
             // Clamp velocity & displacement so particles never shoot off in streaks
             const nv2 = vx * vx + vy * vy + vz * vz;
@@ -4454,13 +4479,13 @@
             velArr[i3 + 2] = vz;
 
             // Splat displacement energy into the EXACT home UV cell of the real photo reveal map
-            if (nd2 > 0.0018) {
+            if (nd2 > 0.0028) {
               const dispMag = Math.sqrt(nd2);
               const val = Math.min(255, dispMag * revealGain) | 0;
               const i2 = i * 2;
               const u = uvArr[i2];
               const v = uvArr[i2 + 1];
-              if (u >= 0 && u <= 1 && v >= 0 && v <= 1) {
+              if (u > 0.008 && u < 0.992 && v > 0.008 && v < 0.992) {
                 const gx = Math.min(REVEAL_RES - 1, Math.max(0, (u * REVEAL_RES) | 0));
                 const gy = Math.min(REVEAL_RES - 1, Math.max(0, (v * REVEAL_RES) | 0));
 
