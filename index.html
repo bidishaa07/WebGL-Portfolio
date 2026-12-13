@@ -3510,20 +3510,16 @@
     const RING_RADIUS_PX = 92;
 
     const PARTICLE_CONFIG = {
-      interactionRadius: 0.50,   // Tight, localized organic scatter region
-      repulsionStrength: 9.8,    // Delicate, controlled sand disturbance
-      turbulenceStrength: 2.0,   // Subtle air turbulence without noisy clouds
-      springStiffness: 19.0,     // Smooth elastic restoration back to 3D home
-      springDamping: 5.1,        // Clean settling with soft organic overshoot
-      sandGravity: 5.8,          // Gentle downward sand-like cascading gravity
-      zScatter: 0.45,            // Controlled 3D depth scatter
-      revealGain: 285,           // Moderate reveal (~34% lower) for 85-90% particle dominance
-      revealStrength: 0.68,      // Configurable max photo visibility through particle gaps
-      activeFraction: 0.48,      // Keep ~52% steady to preserve strong silhouette
-      maxSpeed: 5.8,             // Clamp velocity to prevent runaway streaks
-      maxDisp: 1.25,             // Clamp displacement to prevent boundary artifacts
-      parallaxX: 0.48,           // True 3D camera parallax X
-      parallaxY: 0.24            // True 3D camera parallax Y
+      interactionRadius: 0.76,   // +35% over 0.56 (world-space irregular scatter reach)
+      repulsionStrength: 18.2,   // +35% over 13.5 (stronger sand burst)
+      turbulenceStrength: 4.2,   // +35% over 3.1 (richer organic air turbulence)
+      springStiffness: 17.5,     // Smooth elastic restoration back to 3D home
+      springDamping: 4.1,        // Underdamped -> organic overshoot & settling
+      sandGravity: 9.8,          // Downward sand-like cascading gravity
+      zScatter: 0.88,            // +35% over 0.65 (3D depth scatter)
+      revealGain: 351,           // +35% over 260 (more generous photo reveal)
+      parallaxX: 0.52,           // True 3D camera parallax X
+      parallaxY: 0.28            // True 3D camera parallax Y
     };
 
     const bodyEl = document.body;
@@ -3688,20 +3684,14 @@
         }
       }
 
-      // Head-to-chest cutoff (preserves top of hair -> face -> neck -> shoulders -> complete chest)
-      const chestCutY = Math.min(maxY, Math.round(h * 0.875));
-      const chestFadeStartY = Math.round(h * 0.805);
-      const cropMinY = minY;
-      const cropMaxY = chestCutY;
-
       const subW = Math.max(1, maxX - minX);
-      const subH = Math.max(1, cropMaxY - cropMinY);
+      const subH = Math.max(1, maxY - minY);
       const centerX = (minX + maxX) * 0.5;
-      const centerY = (cropMinY + cropMaxY) * 0.5;
+      const centerY = (minY + maxY) * 0.5;
 
-      // World-space framing: balanced head-to-chest portrait inside the hero viewport
-      const WORLD_H = 3.92;
-      const WORLD_CENTER_Y = -0.16;
+      // World-space framing: full upper-body portrait from top of hair down to elbow level
+      const WORLD_H = 4.25;
+      const WORLD_CENTER_Y = -0.18;
       const scale = WORLD_H / subH;
       const fullW = w * scale;
       const fullH = h * scale;
@@ -3718,13 +3708,7 @@
       const step = 1;
       const validPixels = [];
 
-      for (let y = cropMinY; y <= cropMaxY; y += step) {
-        let chestFade = 1;
-        if (y > chestFadeStartY) {
-          const t = Math.max(0, Math.min(1, (cropMaxY - y) / Math.max(1, cropMaxY - chestFadeStartY)));
-          chestFade = t * t * (3 - 2 * t);
-        }
-        if (chestFade < 0.02) continue;
+      for (let y = minY; y <= maxY; y += step) {
         for (let x = minX; x <= maxX; x += step) {
           const idx = y * w + x;
           const a = rgba[idx * 4 + 3] / 255;
@@ -3732,7 +3716,7 @@
           const l = luma[idx];
           const e = edge[idx];
           // Extra density on facial features, glasses, eyes, lips, hairline, embroidery
-          const wt = a * chestFade * (0.28 + Math.pow(l, 0.85) * 0.9 + e * 2.55);
+          const wt = a * (0.28 + Math.pow(l, 0.85) * 0.9 + e * 2.55);
           totalWeight += wt;
           weights[idx] = totalWeight;
           validPixels.push(idx);
@@ -3810,9 +3794,6 @@
       photoTex.colorSpace = THREE.SRGBColorSpace;
       photoTex.minFilter = THREE.LinearFilter;
       photoTex.magFilter = THREE.LinearFilter;
-      photoTex.generateMipmaps = false;
-      photoTex.wrapS = THREE.ClampToEdgeWrapping;
-      photoTex.wrapT = THREE.ClampToEdgeWrapping;
 
       return { particleGeom, photoGeom, photoTex };
     }
@@ -3841,10 +3822,6 @@
       const revealTex = new THREE.DataTexture(revealData, REVEAL_RES, REVEAL_RES, THREE.RedFormat, THREE.UnsignedByteType);
       revealTex.magFilter = THREE.LinearFilter;
       revealTex.minFilter = THREE.LinearFilter;
-      revealTex.generateMipmaps = false;
-      revealTex.unpackAlignment = 1;
-      revealTex.wrapS = THREE.ClampToEdgeWrapping;
-      revealTex.wrapT = THREE.ClampToEdgeWrapping;
       revealTex.needsUpdate = true;
 
       const sharedUniforms = {
@@ -3862,8 +3839,7 @@
           uPhoto: { value: photoTex },
           uRevealMap: { value: revealTex },
           uHead: sharedUniforms.uHead,
-          uAssemble: sharedUniforms.uAssemble,
-          uRevealStrength: { value: PARTICLE_CONFIG.revealStrength }
+          uAssemble: sharedUniforms.uAssemble
         },
         transparent: true,
         depthWrite: false,
@@ -3894,16 +3870,13 @@
           uniform sampler2D uPhoto;
           uniform sampler2D uRevealMap;
           uniform float uAssemble;
-          uniform float uRevealStrength;
           varying vec2 vUv;
 
           void main() {
-            if (vUv.x < 0.01 || vUv.x > 0.99 || vUv.y < 0.01 || vUv.y > 0.99) discard;
             vec4 photo = texture2D(uPhoto, vUv);
             if (photo.a < 0.04) discard;
-            float chestFade = smoothstep(0.125, 0.195, vUv.y);
             float reveal = texture2D(uRevealMap, vUv).r;
-            float mask = smoothstep(0.16, 0.56, reveal) * smoothstep(0.75, 1.0, uAssemble) * chestFade * uRevealStrength;
+            float mask = smoothstep(0.05, 0.34, reveal) * smoothstep(0.75, 1.0, uAssemble);
             if (mask < 0.005) discard;
             gl_FragColor = vec4(photo.rgb, photo.a * mask);
           }
@@ -3924,7 +3897,6 @@
         uLight: sharedUniforms.uLight,
         uRingCenter: sharedUniforms.uRingCenter,
         uRingRadius: sharedUniforms.uRingRadius,
-        uRevealMap: { value: revealTex },
         uInk: { value: new THREE.Color(0xebd8b7) },
         uBlue: { value: new THREE.Color(0x8ec7bf) },
         uCream: { value: new THREE.Color(0xfff4d9) }
@@ -3950,12 +3922,10 @@
           uniform vec3 uRingCenter;
           uniform float uRingRadius;
 
-          varying vec2 vUv;
           varying float vBrightness;
           varying float vAlpha;
           varying float vScatter;
           varying float vEdge;
-          varying float vDispLen;
 
           mat3 rotY(float a) {
             float c = cos(a), s = sin(a);
@@ -3998,7 +3968,7 @@
             vec3 worldPos = mix(startPos, home, e) + arc + aDisp * e;
 
             float dispLen = length(aDisp);
-            float scatterGlow = clamp(dispLen * 1.45, 0.0, 1.0);
+            float scatterGlow = clamp(dispLen * 2.2, 0.0, 1.0);
 
             // Subtle twinkling + cursor light falloff
             float twinkle = 0.85 + 0.15 * sin(uTime * 3.2 + aRand * 120.0);
@@ -4006,51 +3976,43 @@
             float distSq = dot(toLight, toLight);
             float lit = 1.0 / (1.0 + distSq * 0.35);
 
-            // Depth-based brightness & subtle volumetric lighting (restrained scatter bloom)
+            // Depth-based brightness & subtle volumetric lighting
             float depthBoost = smoothstep(-0.55, 0.65, worldPos.z);
-            float b = (0.30 + aLuma * 0.74 + aEdge * 0.72 + lit * 0.56 + scatterGlow * 0.36) * twinkle;
+            float b = (0.30 + aLuma * 0.74 + aEdge * 0.72 + lit * 0.62 + scatterGlow * 1.25) * twinkle;
             b *= mix(0.62, 1.18, depthBoost) * (0.72 + r2 * 0.48);
 
-            // Keep golden dust visible while opening subtle gaps for real photo glimpses
-            float holeAlpha = mix(1.0, 0.58, smoothstep(0.14, 0.82, dispLen));
+            // Keep golden-white sand grains visible while scattering
+            float holeAlpha = mix(1.0, 0.80, smoothstep(0.25, 0.95, dispLen));
 
             vec4 mvPosition = viewMatrix * vec4(worldPos, 1.0);
             float depth = max(-mvPosition.z, 0.1);
 
-            vUv = aUv;
-            vDispLen = dispLen;
             vBrightness = b;
             vAlpha = mix(0.75, 1.0, e) * holeAlpha;
             vScatter = scatterGlow;
             vEdge = aEdge;
 
             gl_Position = projectionMatrix * mvPosition;
-            gl_PointSize = uSize * (0.44 + aLuma * 0.40 + r2 * r2 * 0.90) * mix(0.76, 1.22, depthBoost) * (1.0 + scatterGlow * 0.12) / depth;
+            gl_PointSize = uSize * (0.44 + aLuma * 0.40 + r2 * r2 * 0.90) * mix(0.76, 1.22, depthBoost) * (1.0 + scatterGlow * 0.45) / depth;
           }
         `,
         fragmentShader: `
           uniform vec3 uInk;
           uniform vec3 uBlue;
           uniform vec3 uCream;
-          uniform sampler2D uRevealMap;
 
-          varying vec2 vUv;
           varying float vBrightness;
           varying float vAlpha;
           varying float vScatter;
           varying float vEdge;
-          varying float vDispLen;
 
           void main() {
             vec2 c = gl_PointCoord - vec2(0.5);
             float r2 = dot(c, c);
             if (r2 > 0.25) discard;
 
-            float revealHere = texture2D(uRevealMap, clamp(vUv, 0.0, 1.0)).r;
-            float revealDim = mix(1.0, 0.68, smoothstep(0.16, 0.52, revealHere));
-            float finalAlpha = vAlpha * mix(revealDim, 1.0, smoothstep(0.12, 0.42, vDispLen) * 0.45);
-            float alpha = exp(-15.0 * r2) * finalAlpha;
-            vec3 ink = mix(uInk, uCream, clamp(vEdge * 0.45 + vScatter * 0.38, 0.0, 1.0));
+            float alpha = exp(-15.0 * r2) * vAlpha;
+            vec3 ink = mix(uInk, uCream, clamp(vEdge * 0.45 + vScatter * 0.75, 0.0, 1.0));
             ink = mix(ink, uBlue, clamp((1.0 - vEdge) * 0.08, 0.0, 0.08));
 
             gl_FragColor = vec4(ink * vBrightness * alpha, alpha);
@@ -4234,29 +4196,16 @@
       let pointerNdcX = 0;
       let pointerNdcY = 0;
 
-      function resetPointer() {
-        pointerActive = false;
-      }
-
       function updatePointer(e) {
-        if (e.target && e.target.closest && e.target.closest(".topbar")) {
-          pointerActive = false;
-          return;
-        }
         const rect = heroEl.getBoundingClientRect();
-        if (
-          e.clientY > rect.bottom ||
-          e.clientY < rect.top ||
-          e.clientX < rect.left ||
-          e.clientX > rect.right
-        ) {
+        if (e.clientY > rect.bottom || e.clientY < rect.top) {
           pointerActive = false;
           return;
         }
         const w = rect.width || 1;
         const h = rect.height || 1;
-        pointerNdcX = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / w) * 2 - 1));
-        pointerNdcY = Math.max(-1, Math.min(1, -((e.clientY - rect.top) / h) * 2 + 1));
+        pointerNdcX = ((e.clientX - rect.left) / w) * 2 - 1;
+        pointerNdcY = -((e.clientY - rect.top) / h) * 2 + 1;
         pointerActive = true;
         if (e.pointerType === "touch") {
           lastTouchTime = performance.now();
@@ -4265,10 +4214,9 @@
 
       window.addEventListener("pointermove", updatePointer);
       window.addEventListener("pointerdown", updatePointer);
-      window.addEventListener("pointerleave", resetPointer);
-      window.addEventListener("pointercancel", resetPointer);
-      window.addEventListener("blur", resetPointer);
-      document.addEventListener("pointerleave", resetPointer);
+      window.addEventListener("pointerleave", () => {
+        pointerActive = false;
+      });
 
       if (prefersReducedMotion) {
         bodyEl.dataset.phase = "ready";
@@ -4281,7 +4229,6 @@
       let startTime = null;
       let lastTime = null;
       let readyTriggered = false;
-      let prevAnyActive = false;
       let rafId = 0;
 
       function animate(now) {
@@ -4311,23 +4258,13 @@
         const touchExpired = lastTouchTime > 0 && (now - lastTouchTime > 1500);
         let hitActive = false;
         if (pointerActive && !touchExpired) {
-          camera.updateMatrixWorld();
           ndc.set(pointerNdcX, pointerNdcY);
           raycaster.setFromCamera(ndc, camera);
           if (raycaster.ray.intersectPlane(targetPlane, planeHit)) {
-            planeHit.x = Math.max(-4.5, Math.min(4.5, planeHit.x));
-            planeHit.y = Math.max(-3.0, Math.min(3.0, planeHit.y));
             lightTarget.copy(planeHit);
           }
           if (assemble > 0.72 && raycaster.ray.intersectPlane(bustPlane, bustHit)) {
-            if (
-              Number.isFinite(bustHit.x) &&
-              Number.isFinite(bustHit.y) &&
-              bustHit.x >= -2.4 && bustHit.x <= 2.4 &&
-              bustHit.y >= -2.4 && bustHit.y <= 2.1
-            ) {
-              hitActive = true;
-            }
+            hitActive = true;
           }
           headTarget.set(0.42 * pointerNdcX, 0.16 * pointerNdcY);
 
@@ -4372,13 +4309,8 @@
         const gravity = PARTICLE_CONFIG.sandGravity;
         const zScat = PARTICLE_CONFIG.zScatter;
         const revealGain = PARTICLE_CONFIG.revealGain;
-        const activeFraction = PARTICLE_CONFIG.activeFraction;
-        const maxSpeed = PARTICLE_CONFIG.maxSpeed;
-        const maxSpeed2 = maxSpeed * maxSpeed;
-        const maxDisp = PARTICLE_CONFIG.maxDisp;
-        const maxDisp2 = maxDisp * maxDisp;
-        const hx = hitActive ? bustHit.x : 0;
-        const hy = hitActive ? bustHit.y : 0;
+        const hx = bustHit.x;
+        const hy = bustHit.y;
         const sdt = Math.min(dt, 0.033);
 
         revealData.fill(0);
@@ -4394,7 +4326,6 @@
           let vz = velArr[i3 + 2];
 
           let pushed = false;
-          let inRevealZone = false;
           if (hitActive) {
             const rx = posArr[i3] - hx;
             const ry = posArr[i3 + 1] - hy;
@@ -4410,34 +4341,30 @@
                 + 0.16 * Math.sin(rnd * 31.4 + t * 1.25);
               const effR = R * organicWarp;
               if (distSq < effR * effR) {
-                inRevealZone = true;
-                // Only ~54% of particles scatter actively; the rest hold the clean silhouette
-                if (rnd < activeFraction) {
-                  pushed = true;
-                  const dist = Math.sqrt(distSq) + 1e-4;
-                  const falloff = Math.pow(1 - dist / effR, 1.45);
-                  const force = falloff * repulse * (0.52 + (rnd / activeFraction) * 0.68);
-                  const nx = rx / dist;
-                  const ny = ry / dist;
-                  const swirl = Math.sin(t * 3.6 + rnd * 62.83) * turb * falloff;
+                pushed = true;
+                const dist = Math.sqrt(distSq) + 1e-4;
+                const falloff = Math.pow(1 - dist / effR, 1.35);
+                const force = falloff * repulse * (0.6 + rnd * 0.85);
+                const nx = rx / dist;
+                const ny = ry / dist;
+                const swirl = Math.sin(t * 4.5 + rnd * 62.83) * turb * falloff;
 
-                  if (rnd < activeFraction * 0.44) {
-                    // Delicate falling sand grains
-                    vx += (nx * force * 0.36 + Math.sin(rnd * 50.0 + t * 2.6) * turb * 0.65) * sdt;
-                    vy += (ny * force * 0.20 - gravity * (0.65 + rnd * 0.65) * falloff) * sdt;
-                    vz += (Math.cos(rnd * 73.1 + t * 2.2) * 0.4 + 0.25) * force * zScat * 0.5 * sdt;
-                  } else if (rnd < activeFraction * 0.78) {
-                    // Soft sideways & outward drift
-                    const side = rnd < activeFraction * 0.61 ? 1 : -1;
-                    vx += (nx * force * 0.52 + side * turb * 1.15 * falloff) * sdt;
-                    vy += (ny * force * 0.32 - gravity * 0.28 * falloff + swirl * 0.35) * sdt;
-                    vz += (Math.sin(rnd * 41.3 + t * 2.6) * 0.45 + 0.15) * force * zScat * 0.55 * sdt;
-                  } else {
-                    // Smaller subset dispersing slightly farther
-                    vx += (nx * force * 0.88 - ny * swirl * 0.55) * sdt;
-                    vy += (ny * force * 0.88 + nx * swirl * 0.55) * sdt;
-                    vz += (Math.cos(rnd * 91.7 + t * 3.2) * 0.5 + 0.32) * force * zScat * 0.72 * sdt;
-                  }
+                if (rnd < 0.42) {
+                  // Falling sand grains: cascade downward under gravity + slight sideways slip
+                  vx += (nx * force * 0.42 + Math.sin(rnd * 50.0 + t * 3.0) * turb * 0.85) * sdt;
+                  vy += (ny * force * 0.28 - gravity * (0.75 + rnd * 0.8) * falloff) * sdt;
+                  vz += (Math.cos(rnd * 73.1 + t * 2.5) * 0.5 + 0.35) * force * zScat * 0.6 * sdt;
+                } else if (rnd < 0.72) {
+                  // Drifting grains: sweep sideways with organic air turbulence
+                  const side = rnd < 0.57 ? 1 : -1;
+                  vx += (nx * force * 0.65 + side * turb * 1.55 * falloff) * sdt;
+                  vy += (ny * force * 0.45 - gravity * 0.32 * falloff + swirl * 0.5) * sdt;
+                  vz += (Math.sin(rnd * 41.3 + t * 3.0) * 0.6 + 0.2) * force * zScat * 0.7 * sdt;
+                } else {
+                  // Floating outward grains: scatter freely before gently settling
+                  vx += (nx * force - ny * swirl) * sdt;
+                  vy += (ny * force + nx * swirl) * sdt;
+                  vz += (Math.cos(rnd * 91.7 + t * 4.0) * 0.65 + 0.45) * force * zScat * sdt;
                 }
               }
             }
@@ -4448,29 +4375,14 @@
 
           if (pushed || d2 > 1e-6 || v2 > 1e-5) {
             anyActive = true;
-            // Underdamped spring pulls sand grains smoothly back home; damp faster when released
-            const springMul = pushed ? 0.56 : 1.15;
-            const dampMul = pushed ? damp : damp * 1.2;
-            vx += (-dx * stiff * springMul - vx * dampMul) * sdt;
-            vy += (-dy * stiff * springMul - vy * dampMul) * sdt;
-            vz += (-dz * stiff * springMul - vz * dampMul) * sdt;
-
-            // Clamp velocity & displacement so particles never shoot off in streaks
-            const nv2 = vx * vx + vy * vy + vz * vz;
-            if (nv2 > maxSpeed2) {
-              const s = maxSpeed / Math.sqrt(nv2);
-              vx *= s; vy *= s; vz *= s;
-            }
+            // Underdamped spring pulls sand grains smoothly back home
+            const springMul = pushed ? 0.48 : 1.0;
+            vx += (-dx * stiff * springMul - vx * damp) * sdt;
+            vy += (-dy * stiff * springMul - vy * damp) * sdt;
+            vz += (-dz * stiff * springMul - vz * damp) * sdt;
             dx += vx * sdt;
             dy += vy * sdt;
             dz += vz * sdt;
-            const nd2 = dx * dx + dy * dy + dz * dz;
-            if (nd2 > maxDisp2) {
-              const s = maxDisp / Math.sqrt(nd2);
-              dx *= s; dy *= s; dz *= s;
-              vx *= 0.5; vy *= 0.5; vz *= 0.5;
-            }
-
             dispArr[i3] = dx;
             dispArr[i3 + 1] = dy;
             dispArr[i3 + 2] = dz;
@@ -4479,48 +4391,42 @@
             velArr[i3 + 2] = vz;
 
             // Splat displacement energy into the EXACT home UV cell of the real photo reveal map
-            if (nd2 > 0.0028) {
-              const dispMag = Math.sqrt(nd2);
+            if (d2 > 0.0022) {
+              const dispMag = Math.sqrt(d2);
               const val = Math.min(255, dispMag * revealGain) | 0;
               const i2 = i * 2;
-              const u = uvArr[i2];
-              const v = uvArr[i2 + 1];
-              if (u > 0.008 && u < 0.992 && v > 0.008 && v < 0.992) {
-                const gx = Math.min(REVEAL_RES - 1, Math.max(0, (u * REVEAL_RES) | 0));
-                const gy = Math.min(REVEAL_RES - 1, Math.max(0, (v * REVEAL_RES) | 0));
+              const gx = Math.min(REVEAL_RES - 1, Math.max(0, (uvArr[i2] * REVEAL_RES) | 0));
+              const gy = Math.min(REVEAL_RES - 1, Math.max(0, (uvArr[i2 + 1] * REVEAL_RES) | 0));
 
-                const centerIdx = gy * REVEAL_RES + gx;
-                revealData[centerIdx] = Math.min(255, revealData[centerIdx] + (val >> 1));
+              const centerIdx = gy * REVEAL_RES + gx;
+              revealData[centerIdx] = Math.min(255, revealData[centerIdx] + (val >> 1));
 
-                // Soft feathered 3x3 + diagonal spread to reveal natural-color features cleanly
-                const adjVal = val >> 2;
-                const diagVal = val >> 3;
-                const hasL = gx > 0, hasR = gx < REVEAL_RES - 1;
-                const hasD = gy > 0, hasU = gy < REVEAL_RES - 1;
-                if (hasL) revealData[centerIdx - 1] = Math.min(255, revealData[centerIdx - 1] + adjVal);
-                if (hasR) revealData[centerIdx + 1] = Math.min(255, revealData[centerIdx + 1] + adjVal);
-                if (hasD) revealData[centerIdx - REVEAL_RES] = Math.min(255, revealData[centerIdx - REVEAL_RES] + adjVal);
-                if (hasU) revealData[centerIdx + REVEAL_RES] = Math.min(255, revealData[centerIdx + REVEAL_RES] + adjVal);
-                if (hasL && hasD) revealData[centerIdx - REVEAL_RES - 1] = Math.min(255, revealData[centerIdx - REVEAL_RES - 1] + diagVal);
-                if (hasR && hasD) revealData[centerIdx - REVEAL_RES + 1] = Math.min(255, revealData[centerIdx - REVEAL_RES + 1] + diagVal);
-                if (hasL && hasU) revealData[centerIdx + REVEAL_RES - 1] = Math.min(255, revealData[centerIdx + REVEAL_RES - 1] + diagVal);
-                if (hasR && hasU) revealData[centerIdx + REVEAL_RES + 1] = Math.min(255, revealData[centerIdx + REVEAL_RES + 1] + diagVal);
-              }
+              // Generous feathered 3x3 + diagonal spread to reveal full natural-color regions cleanly
+              const adjVal = val >> 2;
+              const diagVal = val >> 3;
+              const hasL = gx > 0, hasR = gx < REVEAL_RES - 1;
+              const hasD = gy > 0, hasU = gy < REVEAL_RES - 1;
+              if (hasL) revealData[centerIdx - 1] = Math.min(255, revealData[centerIdx - 1] + adjVal);
+              if (hasR) revealData[centerIdx + 1] = Math.min(255, revealData[centerIdx + 1] + adjVal);
+              if (hasD) revealData[centerIdx - REVEAL_RES] = Math.min(255, revealData[centerIdx - REVEAL_RES] + adjVal);
+              if (hasU) revealData[centerIdx + REVEAL_RES] = Math.min(255, revealData[centerIdx + REVEAL_RES] + adjVal);
+              if (hasL && hasD) revealData[centerIdx - REVEAL_RES - 1] = Math.min(255, revealData[centerIdx - REVEAL_RES - 1] + diagVal);
+              if (hasR && hasD) revealData[centerIdx - REVEAL_RES + 1] = Math.min(255, revealData[centerIdx - REVEAL_RES + 1] + diagVal);
+              if (hasL && hasU) revealData[centerIdx + REVEAL_RES - 1] = Math.min(255, revealData[centerIdx + REVEAL_RES - 1] + diagVal);
+              if (hasR && hasU) revealData[centerIdx + REVEAL_RES + 1] = Math.min(255, revealData[centerIdx + REVEAL_RES + 1] + diagVal);
             }
           } else if (dx !== 0 || dy !== 0 || dz !== 0) {
             dispArr[i3] = dispArr[i3 + 1] = dispArr[i3 + 2] = 0;
             velArr[i3] = velArr[i3 + 1] = velArr[i3 + 2] = 0;
           }
-          void inRevealZone;
         }
 
         if (anyActive) {
           dispAttr.needsUpdate = true;
           revealTex.needsUpdate = true;
-        } else if (prevAnyActive) {
+        } else {
           revealTex.needsUpdate = true;
         }
-        prevAnyActive = anyActive;
 
         renderer.render(scene, camera);
         rafId = requestAnimationFrame(animate);
@@ -5025,50 +4931,34 @@
           resizeTrail();
           window.addEventListener("resize", resizeTrail);
 
-          function resetTrailPointer() {
-            lastX = null;
-            lastY = null;
-          }
-
           heroSection.addEventListener("pointermove", (e) => {
-            if (e.target && e.target.closest && e.target.closest(".topbar")) {
-              resetTrailPointer();
-              return;
-            }
             const rect = heroSection.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
-            if (x < 0 || x > rect.width || y < 0 || y > rect.height) {
-              resetTrailPointer();
-              return;
-            }
-            const jump = lastX === null ? 0 : Math.hypot(x - lastX, y - lastY);
-            let vx = 0;
-            let vy = 0;
-            if (lastX !== null && jump <= 120) {
-              vx = Math.max(-2.2, Math.min(2.2, (x - lastX) * 0.12));
-              vy = Math.max(-2.2, Math.min(2.2, (y - lastY) * 0.12));
-            }
+            const vx = lastX === null ? 0 : (x - lastX) * 0.16;
+            const vy = lastY === null ? 0 : (y - lastY) * 0.16;
             lastX = x;
             lastY = y;
-            if (jump > 120) return;
 
-            drops.push({
-              x: x + (Math.random() - 0.5) * 6,
-              y: y + (Math.random() - 0.5) * 6,
-              vx: vx + (Math.random() - 0.5) * 0.35,
-              vy: vy + (Math.random() - 0.5) * 0.35,
-              r: 1.6 + Math.random() * 2.2,
-              life: 1,
-              decay: 0.045 + Math.random() * 0.03,
-              tint: Math.random() > 0.35 ? "127, 168, 163" : "240, 229, 200"
-            });
-            if (drops.length > 36) drops.splice(0, drops.length - 36);
+            for (let i = 0; i < 3; i++) {
+              drops.push({
+                x: x + (Math.random() - 0.5) * 10,
+                y: y + (Math.random() - 0.5) * 10,
+                vx: vx + (Math.random() - 0.5) * 0.6,
+                vy: vy + (Math.random() - 0.5) * 0.6,
+                r: 2.2 + Math.random() * 4.5,
+                life: 1,
+                decay: 0.022 + Math.random() * 0.018,
+                tint: Math.random() > 0.35 ? "127, 168, 163" : "240, 229, 200"
+              });
+            }
+            if (drops.length > 90) drops.splice(0, drops.length - 90);
           });
 
-          heroSection.addEventListener("pointerleave", resetTrailPointer);
-          heroSection.addEventListener("pointercancel", resetTrailPointer);
-          window.addEventListener("blur", resetTrailPointer);
+          heroSection.addEventListener("pointerleave", () => {
+            lastX = null;
+            lastY = null;
+          });
 
           function renderTrail() {
             const w = heroSection.clientWidth || window.innerWidth;
@@ -5079,8 +4969,8 @@
               const d = drops[i];
               d.x += d.vx;
               d.y += d.vy;
-              d.vx *= 0.90;
-              d.vy *= 0.90;
+              d.vx *= 0.94;
+              d.vy *= 0.94;
               d.life -= d.decay;
 
               if (d.life <= 0) {
@@ -5088,15 +4978,15 @@
                 continue;
               }
 
-              const radius = d.r * (0.7 + (1 - d.life) * 0.65);
-              const grad = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, radius * 2.0);
-              grad.addColorStop(0, `rgba(${d.tint}, ${d.life * 0.28})`);
-              grad.addColorStop(0.5, `rgba(${d.tint}, ${d.life * 0.11})`);
+              const radius = d.r * (0.7 + (1 - d.life) * 0.9);
+              const grad = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, radius * 2.2);
+              grad.addColorStop(0, `rgba(${d.tint}, ${d.life * 0.55})`);
+              grad.addColorStop(0.5, `rgba(${d.tint}, ${d.life * 0.22})`);
               grad.addColorStop(1, `rgba(${d.tint}, 0)`);
 
               ctx.fillStyle = grad;
               ctx.beginPath();
-              ctx.arc(d.x, d.y, radius * 2.0, 0, Math.PI * 2);
+              ctx.arc(d.x, d.y, radius * 2.2, 0, Math.PI * 2);
               ctx.fill();
             }
 
