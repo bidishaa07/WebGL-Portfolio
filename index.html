@@ -3509,19 +3509,6 @@
     const RING_COUNT = 96;
     const RING_RADIUS_PX = 92;
 
-    const PARTICLE_CONFIG = {
-      interactionRadius: 0.99,   // +10% wider organic scatter & face reveal area
-      repulsionStrength: 18.2,   // Stronger sand burst
-      turbulenceStrength: 4.2,   // Richer organic air turbulence
-      springStiffness: 17.5,     // Smooth elastic restoration back to 3D home
-      springDamping: 4.1,        // Underdamped -> organic overshoot & settling
-      sandGravity: 9.8,          // Downward sand-like cascading gravity
-      zScatter: 0.88,            // 3D depth scatter
-      revealGain: 446,           // +10% fuller face reveal through particle gaps
-      parallaxX: 0.62,           // Deeper 3D holographic camera parallax X
-      parallaxY: 0.34            // Deeper 3D holographic camera parallax Y
-    };
-
     const bodyEl = document.body;
     const heroEl = document.querySelector(".hero");
     const stageEl = document.querySelector(".stage");
@@ -3650,9 +3637,10 @@
       ctx.drawImage(img, 0, 0, w, h);
       const rgba = ctx.getImageData(0, 0, w, h).data;
 
-      // Compute luminance, Sobel edges, and tight opaque subject bounding box
+      // Compute luminance, Sobel feature edges, silhouette contour edges, and opaque bbox
       const luma = new Float32Array(w * h);
       const edge = new Float32Array(w * h);
+      const alphaEdge = new Float32Array(w * h);
       let minX = w, maxX = 0, minY = h, maxY = 0;
 
       for (let y = 0; y < h; y++) {
@@ -3670,10 +3658,13 @@
         }
       }
 
-      for (let y = 1; y < h - 1; y++) {
-        for (let x = 1; x < w - 1; x++) {
+      for (let y = 2; y < h - 2; y++) {
+        for (let x = 2; x < w - 2; x++) {
           const idx = y * w + x;
-          if (rgba[idx * 4 + 3] < 24) continue;
+          const a0 = rgba[idx * 4 + 3] / 255;
+          if (a0 < 0.08) continue;
+
+          // Feature edge (Sobel on luminance) for eyes, brows, glasses, nose, lips, hair, embroidery
           const gx =
             -luma[idx - w - 1] + luma[idx - w + 1]
             - 2 * luma[idx - 1] + 2 * luma[idx + 1]
@@ -3681,43 +3672,52 @@
           const gy =
             -luma[idx - w - 1] - 2 * luma[idx - w] - luma[idx - w + 1]
             + luma[idx + w - 1] + 2 * luma[idx + w] + luma[idx + w + 1];
-          edge[idx] = Math.min(1, Math.hypot(gx, gy) * 1.45);
+          edge[idx] = Math.min(1, Math.hypot(gx, gy) * 1.55);
+
+          // Silhouette / hollow outline edge from alpha gradient
+          const agx =
+            rgba[(idx + 2) * 4 + 3] - rgba[(idx - 2) * 4 + 3]
+            + rgba[(idx + w + 2) * 4 + 3] - rgba[(idx + w - 2) * 4 + 3]
+            + rgba[(idx - w + 2) * 4 + 3] - rgba[(idx - w - 2) * 4 + 3];
+          const agy =
+            rgba[(idx + 2 * w) * 4 + 3] - rgba[(idx - 2 * w) * 4 + 3]
+            + rgba[(idx + 2 * w + 1) * 4 + 3] - rgba[(idx - 2 * w + 1) * 4 + 3]
+            + rgba[(idx + 2 * w - 1) * 4 + 3] - rgba[(idx - 2 * w - 1) * 4 + 3];
+          alphaEdge[idx] = Math.min(1, Math.hypot(agx, agy) / (255 * 2.2));
         }
       }
 
-      const subW = Math.max(1, maxX - minX);
       const subH = Math.max(1, maxY - minY);
       const centerX = (minX + maxX) * 0.5;
       const centerY = (minY + maxY) * 0.5;
 
-      // World-space framing: exact matched head-to-chest cutout centered cleanly
+      // Exact matched head-to-chest portrait framing (no photo underneath)
       const WORLD_H = 3.25;
       const WORLD_CENTER_Y = -0.10;
       const scale = WORLD_H / subH;
-      const fullW = w * scale;
-      const fullH = h * scale;
-      const photoCenterX = (w * 0.5 - centerX) * scale;
-      const photoCenterY = (centerY - h * 0.5) * scale + WORLD_CENTER_Y;
 
       // Approximate face center in UV (y=0 bottom, y=1 top)
       const faceCx = 0.44;
       const faceCy = 0.57;
 
-      // Build weighted CDF of opaque pixels for crisp feature importance sampling
+      // Hollow sculptural importance weights: crisp outline + facial features, airy translucent interior
       const weights = new Float32Array(w * h);
       let totalWeight = 0;
-      const step = 1;
       const validPixels = [];
 
-      for (let y = minY; y <= maxY; y += step) {
-        for (let x = minX; x <= maxX; x += step) {
+      for (let y = minY; y <= maxY; y++) {
+        for (let x = minX; x <= maxX; x++) {
           const idx = y * w + x;
           const a = rgba[idx * 4 + 3] / 255;
           if (a < 0.14) continue;
-          const l = luma[idx];
           const e = edge[idx];
-          // Extra density on facial features, glasses, eyes, lips, hairline, embroidery
-          const wt = a * (0.28 + Math.pow(l, 0.85) * 0.9 + e * 2.55);
+          const ae = alphaEdge[idx];
+          const l = luma[idx];
+          const u = x / w;
+          const v = 1 - y / h;
+          const inFace = Math.exp(-Math.pow((u - faceCx) / 0.18, 2) - Math.pow((v - faceCy) / 0.22, 2));
+          // Sparse hollow interior, dense silhouette contour & facial linework
+          const wt = a * (0.08 + inFace * 0.16 + Math.pow(e, 1.15) * 3.4 + Math.pow(ae, 0.85) * 3.8 + l * 0.22);
           totalWeight += wt;
           weights[idx] = totalWeight;
           validPixels.push(idx);
@@ -3725,10 +3725,15 @@
       }
 
       const positions = new Float32Array(TOTAL_DOTS * 3);
-      const uvs = new Float32Array(TOTAL_DOTS * 2);
-      const lumas = new Float32Array(TOTAL_DOTS);
-      const edges = new Float32Array(TOTAL_DOTS);
+      const normals = new Float32Array(TOTAL_DOTS * 3);
+      const shades = new Float32Array(TOTAL_DOTS * 2);
+      const parts = new Float32Array(TOTAL_DOTS);
       const rands = new Float32Array(TOTAL_DOTS);
+
+      const epsU = 0.008;
+      const epsV = 0.008;
+      let glintMinX = 99;
+      let glintMaxX = -99;
 
       for (let i = 0; i < TOTAL_DOTS; i++) {
         const target = Math.random() * totalWeight;
@@ -3740,71 +3745,95 @@
           else hi = mid;
         }
         const idx = validPixels[lo];
-        const px = (idx % w) + (Math.random() - 0.5) * 0.85;
-        const py = Math.floor(idx / w) + (Math.random() - 0.5) * 0.85;
+        const ix = idx % w;
+        const iy = Math.floor(idx / w);
+        const px = ix + (Math.random() - 0.5) * 0.85;
+        const py = iy + (Math.random() - 0.5) * 0.85;
         const u = Math.max(0, Math.min(1, px / w));
         const v = Math.max(0, Math.min(1, 1 - py / h));
         const l = luma[idx];
         const e = edge[idx];
+        const ae = alphaEdge[idx];
 
         const wx = (px - centerX) * scale;
         const wy = (centerY - py) * scale + WORLD_CENTER_Y;
-        // Volumetric 3D scatter layer thickness for realistic holographic depth
-        const wz = computeDepthAt(u, v, l, faceCx, faceCy) + (Math.random() - 0.5) * 0.13;
+        const zCenter = computeDepthAt(u, v, l, faceCx, faceCy);
+        // Subtle hollow shell jitter (tight on features/outline, slightly softer on hair)
+        const isHair = (u < 0.36 || u > 0.54 || v > 0.72) && v > 0.28 ? 1 : 0;
+        const jitterZ = (Math.random() - 0.5) * (isHair ? 0.065 : 0.022);
+        const wz = zCenter + jitterZ;
+
+        // Analytic 3D surface normal from smooth sculpted heightfield + micro luminance relief
+        const lx = Math.max(0, Math.min(w - 1, ix - 2));
+        const rx = Math.max(0, Math.min(w - 1, ix + 2));
+        const uy = Math.max(0, Math.min(h - 1, iy - 2));
+        const dy = Math.max(0, Math.min(h - 1, iy + 2));
+        const zL = computeDepthAt(u - epsU, v, luma[iy * w + lx], faceCx, faceCy);
+        const zR = computeDepthAt(u + epsU, v, luma[iy * w + rx], faceCx, faceCy);
+        const zD = computeDepthAt(u, v - epsV, luma[dy * w + ix], faceCx, faceCy);
+        const zU = computeDepthAt(u, v + epsV, luma[uy * w + ix], faceCx, faceCy);
+        let nx = (zL - zR) / (2 * epsU * w * scale);
+        let ny = (zD - zU) / (2 * epsV * h * scale);
+        let nz = 1.0;
+        // Pull silhouette dots slightly outward so rim light catches the hollow outline crisply
+        if (ae > 0.25) {
+          nx += (u - 0.48) * 1.15 * ae;
+          ny += (v - 0.45) * 0.45 * ae;
+        }
+        const nLen = Math.hypot(nx, ny, nz) || 1;
+        nx /= nLen;
+        ny /= nLen;
+        nz /= nLen;
 
         const i3 = i * 3;
         positions[i3] = wx;
         positions[i3 + 1] = wy;
         positions[i3 + 2] = wz;
 
-        const i2 = i * 2;
-        uvs[i2] = u;
-        uvs[i2 + 1] = v;
+        normals[i3] = nx;
+        normals[i3 + 1] = ny;
+        normals[i3 + 2] = nz;
 
-        lumas[i] = l;
-        edges[i] = e;
+        // aShade: x = ridge (catches light on features/edges), y = thin (glows on contours/strands)
+        const ridge = Math.max(-1, Math.min(1, (e * 1.35 + (l - 0.42) * 0.85)));
+        const thin = Math.max(0, Math.min(1, ae * 0.95 + (isHair ? e * 0.45 : 0)));
+        const i2 = i * 2;
+        shades[i2] = ridge;
+        shades[i2 + 1] = thin;
+
+        // Mark glasses rim/highlight dots (part 1) for periodic sage-teal glint sweep
+        const inGlasses = u > 0.33 && u < 0.57 && v > 0.50 && v < 0.72 && (e > 0.24 || l > 0.68);
+        const part = inGlasses ? 1 : 0;
+        parts[i] = part;
+        if (part === 1) {
+          if (wx < glintMinX) glintMinX = wx;
+          if (wx > glintMaxX) glintMaxX = wx;
+        }
+
         rands[i] = Math.random();
+      }
+
+      if (glintMinX > glintMaxX) {
+        glintMinX = -0.8;
+        glintMaxX = 0.8;
       }
 
       const particleGeom = new THREE.BufferGeometry();
       particleGeom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-      particleGeom.setAttribute("aUv", new THREE.BufferAttribute(uvs, 2));
-      particleGeom.setAttribute("aLuma", new THREE.BufferAttribute(lumas, 1));
-      particleGeom.setAttribute("aEdge", new THREE.BufferAttribute(edges, 1));
+      particleGeom.setAttribute("aNormal", new THREE.BufferAttribute(normals, 3));
+      particleGeom.setAttribute("aShade", new THREE.BufferAttribute(shades, 2));
+      particleGeom.setAttribute("aPart", new THREE.BufferAttribute(parts, 1));
       particleGeom.setAttribute("aRand", new THREE.BufferAttribute(rands, 1));
 
-      // Build identically-mapped subdivided photo plane geometry
-      const photoGeom = new THREE.PlaneGeometry(fullW, fullH, 64, 88);
-      const pAttr = photoGeom.attributes.position;
-      const uvAttr = photoGeom.attributes.uv;
-      for (let i = 0; i < pAttr.count; i++) {
-        const u = uvAttr.getX(i);
-        const v = uvAttr.getY(i);
-        const px = Math.max(0, Math.min(w - 1, Math.floor(u * (w - 1))));
-        const py = Math.max(0, Math.min(h - 1, Math.floor((1 - v) * (h - 1))));
-        const l = luma[py * w + px];
-        const wx = pAttr.getX(i) + photoCenterX;
-        const wy = pAttr.getY(i) + photoCenterY;
-        const wz = computeDepthAt(u, v, l, faceCx, faceCy) - 0.025;
-        pAttr.setXYZ(i, wx, wy, wz);
-      }
-      photoGeom.computeVertexNormals();
-
-      const photoTex = new THREE.Texture(img);
-      photoTex.needsUpdate = true;
-      photoTex.colorSpace = THREE.SRGBColorSpace;
-      photoTex.minFilter = THREE.LinearFilter;
-      photoTex.magFilter = THREE.LinearFilter;
-
-      return { particleGeom, photoGeom, photoTex };
+      return { particleGeom, glintMinX, glintMaxX };
     }
 
     function startScene(data) {
-      const { particleGeom, photoGeom, photoTex } = data;
+      const { particleGeom, glintMinX, glintMaxX } = data;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       const renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: false,
         powerPreference: "high-performance"
       });
       renderer.setPixelRatio(dpr);
@@ -3817,107 +3846,20 @@
       const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
       const tan15 = Math.tan(THREE.MathUtils.degToRad(15));
 
-      // Live 128x128 GPU reveal density map directly driven by physical particle gaps
-      const REVEAL_RES = 128;
-      const revealData = new Uint8Array(REVEAL_RES * REVEAL_RES);
-      const revealTex = new THREE.DataTexture(revealData, REVEAL_RES, REVEAL_RES, THREE.RedFormat, THREE.UnsignedByteType);
-      revealTex.magFilter = THREE.LinearFilter;
-      revealTex.minFilter = THREE.LinearFilter;
-      revealTex.needsUpdate = true;
-
-      const sharedUniforms = {
+      // Hollow 3D Outlined 66,000-Dot Bust (no underlying photo — pure WebGL sculpture)
+      const bustUniforms = {
         uTime: { value: 0 },
         uAssemble: { value: prefersReducedMotion ? 1 : 0 },
+        uSize: { value: (IS_MOBILE ? 23 : 26) * dpr },
+        uGlint: { value: -9 },
+        uShine: { value: 99 },
         uHead: { value: new THREE.Vector2(0, 0) },
-        uLight: { value: new THREE.Vector3(-1.4, 1.2, 2.2) },
+        uLight: { value: new THREE.Vector3(-1.4, 1.2, 1.6) },
         uRingCenter: { value: new THREE.Vector3(0, -0.15, 0) },
-        uRingRadius: { value: 0.45 }
-      };
-
-      // 1. Underlying Holographic Muted-Color Isolated Portrait (hidden until particles scatter)
-      const photoMaterial = new THREE.ShaderMaterial({
-        uniforms: {
-          uPhoto: { value: photoTex },
-          uRevealMap: { value: revealTex },
-          uHead: sharedUniforms.uHead,
-          uAssemble: sharedUniforms.uAssemble,
-          uTime: sharedUniforms.uTime
-        },
-        transparent: true,
-        depthWrite: false,
-        vertexShader: `
-          uniform vec2 uHead;
-          varying vec2 vUv;
-
-          mat3 rotY(float a) {
-            float c = cos(a), s = sin(a);
-            return mat3(c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c);
-          }
-
-          mat3 rotX(float a) {
-            float c = cos(a), s = sin(a);
-            return mat3(1.0, 0.0, 0.0, 0.0, c, -s, 0.0, s, c);
-          }
-
-          void main() {
-            vUv = uv;
-            float head = smoothstep(-1.35, -0.45, position.y);
-            mat3 headMat = rotY(uHead.x * (0.22 + 0.78 * head)) * rotX(uHead.y * head);
-            vec3 pivot = vec3(0.0, -1.0, 0.0);
-            vec3 pos = headMat * (position - pivot) + pivot;
-            gl_Position = projectionMatrix * viewMatrix * vec4(pos, 1.0);
-          }
-        `,
-        fragmentShader: `
-          uniform sampler2D uPhoto;
-          uniform sampler2D uRevealMap;
-          uniform float uAssemble;
-          uniform float uTime;
-          varying vec2 vUv;
-
-          void main() {
-            vec4 photo = texture2D(uPhoto, vUv);
-            if (photo.a < 0.04) discard;
-            float reveal = texture2D(uRevealMap, vUv).r;
-            float assembleMask = smoothstep(0.75, 1.0, uAssemble);
-            float mask = smoothstep(0.035, 0.29, reveal) * assembleMask;
-            if (mask < 0.005) discard;
-
-            // Lower saturation & vibrance while keeping features crisp & distinguishable
-            float luma = dot(photo.rgb, vec3(0.299, 0.587, 0.114));
-            vec3 muted = mix(vec3(luma), photo.rgb, 0.50);
-            muted = clamp((muted - 0.5) * 1.12 + 0.5, 0.0, 1.0);
-
-            // Subtle holographic scanline sheen
-            float scan = 0.94 + 0.06 * sin(vUv.y * 170.0 - uTime * 3.0);
-            vec3 holo = muted * scan;
-
-            // Subtle sage-teal impact rim along the explosion/reveal edge
-            float edgeGlow = smoothstep(0.025, 0.13, reveal) * (1.0 - smoothstep(0.13, 0.34, reveal));
-            holo += vec3(0.557, 0.780, 0.749) * edgeGlow * 0.28;
-
-            gl_FragColor = vec4(holo, photo.a * mask);
-          }
-        `
-      });
-
-      const photoMesh = new THREE.Mesh(photoGeom, photoMaterial);
-      photoMesh.frustumCulled = false;
-      photoMesh.renderOrder = 1;
-      scene.add(photoMesh);
-
-      // 2. 66,000-Dot Particle Portrait (Warm Champagne-White Illumination)
-      const bustUniforms = {
-        uTime: sharedUniforms.uTime,
-        uAssemble: sharedUniforms.uAssemble,
-        uSize: { value: (IS_MOBILE ? 24 : 26) * dpr },
-        uHead: sharedUniforms.uHead,
-        uLight: sharedUniforms.uLight,
-        uRingCenter: sharedUniforms.uRingCenter,
-        uRingRadius: sharedUniforms.uRingRadius,
-        uInk: { value: new THREE.Color(0xebd8b7) },
-        uBlue: { value: new THREE.Color(0x8ec7bf) },
-        uCream: { value: new THREE.Color(0xfff4d9) }
+        uRingRadius: { value: 0.45 },
+        uInk: { value: new THREE.Color(0xc9d4b8) },
+        uBlue: { value: new THREE.Color(0x7fa8a3) },
+        uCream: { value: new THREE.Color(0xf0e5c8) }
       };
 
       const bustMaterial = new THREE.ShaderMaterial({
@@ -3926,15 +3868,16 @@
         depthWrite: false,
         blending: THREE.AdditiveBlending,
         vertexShader: `
-          attribute vec2 aUv;
-          attribute float aLuma;
-          attribute float aEdge;
+          attribute vec3 aNormal;
+          attribute vec2 aShade;
+          attribute float aPart;
           attribute float aRand;
-          attribute vec3 aDisp;
 
           uniform float uTime;
           uniform float uAssemble;
           uniform float uSize;
+          uniform float uGlint;
+          uniform float uShine;
           uniform vec2 uHead;
           uniform vec3 uLight;
           uniform vec3 uRingCenter;
@@ -3942,8 +3885,9 @@
 
           varying float vBrightness;
           varying float vAlpha;
-          varying float vScatter;
-          varying float vEdge;
+          varying float vShine;
+          varying float vGlint;
+          varying float vPart;
 
           mat3 rotY(float a) {
             float c = cos(a), s = sin(a);
@@ -3956,18 +3900,18 @@
           }
 
           void main() {
-            float head = smoothstep(-1.35, -0.45, position.y);
-            mat3 headMat = rotY(uHead.x * (0.22 + 0.78 * head)) * rotX(uHead.y * head);
+            // 1. Head turn: full turn at head, shoulders follow at 25%
+            float head = smoothstep(-1.3, -0.55, position.y);
+            mat3 headMat = rotY(uHead.x * (0.25 + 0.75 * head)) * rotX(uHead.y * head);
 
             vec3 pivot = vec3(0.0, -1.0, 0.0);
             vec3 home = headMat * (position - pivot) + pivot;
+            vec3 n = normalize(headMat * aNormal);
 
-            // Gentle alive floating & breathing
-            home.x += sin(uTime * 0.9 + aRand * 45.0) * 0.004;
-            home.y += cos(uTime * 1.1 + aRand * 52.0) * 0.004;
-            home.z += sin(uTime * 1.4 + aRand * 60.0) * 0.008;
+            // 2. Breathing along surface normal
+            home += n * sin(uTime * 1.4 + aRand * 60.0) * 0.006;
 
-            // Entrance ring unwind into portrait
+            // 3. Entrance from loader ring
             float r2 = fract(sin(aRand * 91.7) * 43758.5453);
             float t = clamp((uAssemble - aRand * 0.45) / 0.55, 0.0, 1.0);
             float e = t < 0.5
@@ -3980,38 +3924,56 @@
             vec3 arc = vec3(
               sin(aRand * 40.0 + uTime * 0.3),
               cos(aRand * 31.0),
-              0.9 + r2 * 1.3
+              0.9 + r2 * 1.4
             ) * sin(e * 3.14159265) * 0.45;
 
-            vec3 worldPos = mix(startPos, home, e) + arc + aDisp * e;
+            vec3 worldPos = mix(startPos, home, e) + arc;
 
-            float dispLen = length(aDisp);
-            float scatterGlow = clamp(dispLen * 2.2, 0.0, 1.0);
-
-            // Subtle twinkling + cursor light falloff
-            float twinkle = 0.85 + 0.15 * sin(uTime * 3.2 + aRand * 120.0);
+            // 4. Original light terms
             vec3 toLight = uLight - worldPos;
             float distSq = dot(toLight, toLight);
-            float lit = 1.0 / (1.0 + distSq * 0.35);
+            vec3 lDir = normalize(toLight + vec3(0.0, 0.0, 1e-4));
+            float lit = max(dot(n, lDir), 0.0) / (1.0 + distSq * 0.32);
+            float key = max(dot(n, normalize(vec3(-0.5, 0.6, 0.7))), 0.0);
 
-            // Depth-based brightness & subtle volumetric lighting
-            float depthBoost = smoothstep(-0.55, 0.65, worldPos.z);
-            float b = (0.30 + aLuma * 0.74 + aEdge * 0.72 + lit * 0.62 + scatterGlow * 1.25) * twinkle;
-            b *= mix(0.62, 1.18, depthBoost) * (0.72 + r2 * 0.48);
+            vec3 viewNormal = normalize(mat3(viewMatrix) * n);
+            float facing = viewNormal.z;
+            float rim = pow(max(1.0 - abs(facing), 0.0), 3.0);
 
-            // Keep golden-white sand grains visible while scattering
-            float holeAlpha = mix(1.0, 0.80, smoothstep(0.25, 0.95, dispLen));
+            // 5. Brightness — clean hollow scan look
+            float b = 0.28 + key * 0.24 + lit * 1.55 + rim * 0.22;
+            b *= mix(0.55, 1.0, smoothstep(-0.3, 0.25, facing));
+
+            // 6. Depth ridges & thin glowing contours
+            float ridge = aShade.x;
+            float thin = aShade.y;
+            b *= ridge > 0.0 ? (1.0 + ridge * 0.72) : (1.0 + ridge * 0.45);
+            b += thin * (0.28 + key * 0.30);
+
+            // 7. Glasses subtle highlight & per-dot variation
+            if (aPart > 0.5) b *= 1.08;
+            b *= 0.70 + r2 * 0.50;
+
+            // 8. Periodic sage-teal glint across the glasses
+            float glint = aPart > 0.5 ? smoothstep(0.11, 0.0, abs(position.x - uGlint)) : 0.0;
+            b += glint * 1.25;
+
+            // 9. One-time diagonal cream shine sweep down the sculpture
+            float band = home.y - home.x * 0.5 - uShine;
+            float shine = exp(-band * band * 4.0);
+            b += shine * 1.3;
 
             vec4 mvPosition = viewMatrix * vec4(worldPos, 1.0);
             float depth = max(-mvPosition.z, 0.1);
 
             vBrightness = b;
-            vAlpha = mix(0.75, 1.0, e) * holeAlpha;
-            vScatter = scatterGlow;
-            vEdge = aEdge;
+            vAlpha = mix(0.75, 1.0, e);
+            vShine = shine;
+            vGlint = glint;
+            vPart = aPart;
 
             gl_Position = projectionMatrix * mvPosition;
-            gl_PointSize = uSize * (0.44 + aLuma * 0.40 + r2 * r2 * 0.90) * mix(0.76, 1.22, depthBoost) * (1.0 + scatterGlow * 0.45) / depth;
+            gl_PointSize = uSize * (0.45 + r2 * r2 * 1.25) * (1.0 + shine * 0.6) / depth;
           }
         `,
         fragmentShader: `
@@ -4021,45 +3983,36 @@
 
           varying float vBrightness;
           varying float vAlpha;
-          varying float vScatter;
-          varying float vEdge;
+          varying float vShine;
+          varying float vGlint;
+          varying float vPart;
 
           void main() {
             vec2 c = gl_PointCoord - vec2(0.5);
             float r2 = dot(c, c);
             if (r2 > 0.25) discard;
 
-            float alpha = exp(-15.0 * r2) * vAlpha;
-            vec3 ink = mix(uInk, uCream, clamp(vEdge * 0.45 + vScatter * 0.75, 0.0, 1.0));
-            ink = mix(ink, uBlue, clamp((1.0 - vEdge) * 0.08, 0.0, 0.08));
+            float alpha = exp(-16.0 * r2) * vAlpha;
+            vec3 ink = mix(uInk, uCream, clamp(vShine * 0.6, 0.0, 1.0));
+            ink = mix(ink, uBlue, vPart * 0.42);
+            ink = mix(ink, uBlue, clamp(vGlint * 0.75, 0.0, 1.0));
 
             gl_FragColor = vec4(ink * vBrightness * alpha, alpha);
           }
         `
       });
 
-      const posArr = particleGeom.attributes.position.array;
-      const uvArr = particleGeom.attributes.aUv.array;
-      const randArr = particleGeom.attributes.aRand.array;
-      const pCount = randArr.length;
-      const dispArr = new Float32Array(pCount * 3);
-      const velArr = new Float32Array(pCount * 3);
-      const dispAttr = new THREE.BufferAttribute(dispArr, 3);
-      dispAttr.setUsage(THREE.DynamicDrawUsage);
-      particleGeom.setAttribute("aDisp", dispAttr);
-
       const bustPoints = new THREE.Points(particleGeom, bustMaterial);
       bustPoints.frustumCulled = false;
-      bustPoints.renderOrder = 2;
       scene.add(bustPoints);
 
-      // 3. Soft Cursor Light Sprite
+      // Soft Cursor Light Sprite
       const lightGeom = new THREE.BufferGeometry();
       lightGeom.setAttribute("position", new THREE.BufferAttribute(new Float32Array([0, 0, 0]), 3));
       const lightUniforms = {
-        uSize: { value: 220 * dpr },
+        uSize: { value: 240 * dpr },
         uOn: { value: prefersReducedMotion ? 1 : 0 },
-        uPos: { value: sharedUniforms.uLight.value }
+        uPos: { value: bustUniforms.uLight.value }
       };
       const lightMaterial = new THREE.ShaderMaterial({
         uniforms: lightUniforms,
@@ -4084,18 +4037,17 @@
             float r = length(c) * 2.0;
             if (r > 1.0) discard;
             float core = smoothstep(0.14, 0.08, r);
-            float glow = exp(-4.0 * r) * 0.4 + exp(-12.0 * r) * 0.6;
+            float glow = exp(-4.0 * r) * 0.45 + exp(-12.0 * r) * 0.7;
             float intensity = (core + glow) * uOn;
-            gl_FragColor = vec4(vec3(intensity * 0.95, intensity * 0.92, intensity * 0.85), intensity);
+            gl_FragColor = vec4(vec3(intensity * 0.96, intensity * 0.93, intensity * 0.86), intensity);
           }
         `
       });
       const lightPoints = new THREE.Points(lightGeom, lightMaterial);
       lightPoints.frustumCulled = false;
-      lightPoints.renderOrder = 3;
       scene.add(lightPoints);
 
-      // 4. Floating Ambient Dust
+      // Floating Ambient Dust
       const DUST_COUNT = IS_MOBILE ? 450 : 900;
       const dustPos = new Float32Array(DUST_COUNT * 3);
       const dustRand = new Float32Array(DUST_COUNT);
@@ -4109,10 +4061,10 @@
       dustGeom.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
       dustGeom.setAttribute("aRand", new THREE.BufferAttribute(dustRand, 1));
       const dustUniforms = {
-        uTime: sharedUniforms.uTime,
-        uSize: { value: 24 * dpr },
+        uTime: bustUniforms.uTime,
+        uSize: { value: 22 * dpr },
         uOn: { value: prefersReducedMotion ? 1 : 0 },
-        uInk: { value: new THREE.Color(0xebd8b7) }
+        uInk: { value: new THREE.Color(0xc9d4b8) }
       };
       const dustMaterial = new THREE.ShaderMaterial({
         uniforms: dustUniforms,
@@ -4145,7 +4097,7 @@
             float r2 = dot(c, c);
             if (r2 > 0.25) discard;
             float alpha = exp(-16.0 * r2);
-            float b = (0.14 + vRand * 0.22) * uOn;
+            float b = (0.10 + vRand * 0.18) * uOn;
             gl_FragColor = vec4(uInk * b * alpha, alpha * b);
           }
         `
@@ -4154,14 +4106,11 @@
       dustPoints.frustumCulled = false;
       scene.add(dustPoints);
 
-      let baseCamDist = 8.7;
-
       function resize() {
         const w = heroEl.clientWidth || window.innerWidth;
         const h = heroEl.clientHeight || window.innerHeight;
         const aspect = w / Math.max(h, 1);
         const distance = Math.max(2.35 / tan15, 1.7 / (tan15 * aspect));
-        baseCamDist = distance;
 
         camera.aspect = aspect;
         camera.position.set(0, -0.15, distance);
@@ -4171,8 +4120,8 @@
         renderer.setSize(w, h, false);
 
         const cssPixelWorld = (2 * distance * tan15) / Math.max(h, 1);
-        sharedUniforms.uRingCenter.value.set(0, -0.15, 0);
-        sharedUniforms.uRingRadius.value = RING_RADIUS_PX * cssPixelWorld;
+        bustUniforms.uRingCenter.value.set(0, -0.15, 0);
+        bustUniforms.uRingRadius.value = RING_RADIUS_PX * cssPixelWorld;
       }
 
       resize();
@@ -4182,13 +4131,13 @@
         const isLight = theme === "light";
         renderer.setClearColor(isLight ? 0xf4f1e8 : 0x0f110d, 1);
         bustMaterial.blending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
-        bustUniforms.uInk.value.setHex(isLight ? 0x1e2918 : 0xebd8b7);
-        bustUniforms.uBlue.value.setHex(isLight ? 0x227a6f : 0x8ec7bf);
-        bustUniforms.uCream.value.setHex(isLight ? 0x10140d : 0xfff4d9);
+        bustUniforms.uInk.value.setHex(isLight ? 0x1e2918 : 0xc9d4b8);
+        bustUniforms.uBlue.value.setHex(isLight ? 0x227a6f : 0x7fa8a3);
+        bustUniforms.uCream.value.setHex(isLight ? 0x10140d : 0xf0e5c8);
         bustMaterial.needsUpdate = true;
 
         dustMaterial.blending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
-        dustUniforms.uInk.value.setHex(isLight ? 0x3b4932 : 0xebd8b7);
+        dustUniforms.uInk.value.setHex(isLight ? 0x3b4932 : 0xc9d4b8);
         dustMaterial.needsUpdate = true;
 
         lightMaterial.blending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
@@ -4200,14 +4149,11 @@
 
       const raycaster = new THREE.Raycaster();
       const ndc = new THREE.Vector2();
-      const targetPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -2.4);
-      const bustPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.2);
+      const targetPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -2.6);
       const planeHit = new THREE.Vector3();
-      const bustHit = new THREE.Vector3();
-      const lightTarget = new THREE.Vector3(-1.4, 1.2, 2.2);
+      const lightTarget = new THREE.Vector3(-1.4, 1.2, 1.6);
       const headState = new THREE.Vector2(0, 0);
       const headTarget = new THREE.Vector2(0, 0);
-      const camParallax = new THREE.Vector2(0, 0);
 
       let pointerActive = false;
       let lastTouchTime = -Infinity;
@@ -4216,7 +4162,7 @@
 
       function updatePointer(e) {
         const rect = heroEl.getBoundingClientRect();
-        if (e.clientY > rect.bottom || e.clientY < rect.top) {
+        if (e.clientY > rect.bottom || e.clientY < rect.top || e.clientX < rect.left || e.clientX > rect.right) {
           pointerActive = false;
           return;
         }
@@ -4232,9 +4178,7 @@
 
       window.addEventListener("pointermove", updatePointer);
       window.addEventListener("pointerdown", updatePointer);
-      window.addEventListener("pointerleave", () => {
-        pointerActive = false;
-      });
+      window.addEventListener("pointerleave", () => { pointerActive = false; });
 
       if (prefersReducedMotion) {
         bodyEl.dataset.phase = "ready";
@@ -4258,9 +4202,9 @@
         lastTime = now;
         const t = (now - startTime) / 1000;
 
-        sharedUniforms.uTime.value = t;
-        const assemble = Math.min(1, t / 2.2);
-        sharedUniforms.uAssemble.value = assemble;
+        bustUniforms.uTime.value = t;
+        const assemble = Math.min(1, t / 2.6);
+        bustUniforms.uAssemble.value = assemble;
 
         if (!readyTriggered && assemble > 0.55) {
           readyTriggered = true;
@@ -4273,178 +4217,56 @@
         lightUniforms.uOn.value += (lightGoal - lightUniforms.uOn.value) * (1 - Math.exp(-dt * 4));
         dustUniforms.uOn.value += (1 - dustUniforms.uOn.value) * (1 - Math.exp(-dt * 0.8));
 
+        // One-time diagonal shine sweep (2.34s -> 4.54s)
+        if (t >= 2.34 && t <= 4.54) {
+          const s = (t - 2.34) / 2.2;
+          bustUniforms.uShine.value = 2.8 - (1 - (1 - s) * (1 - s)) * 7.4;
+        } else {
+          bustUniforms.uShine.value = 99;
+        }
+
+        // Periodic sage-teal glint across the glasses (t = 4.6s, then every 4.2s)
+        if (t >= 4.6) {
+          const cycle = (t - 4.6) % 4.2;
+          if (cycle < 0.9) {
+            const p = cycle / 0.9;
+            bustUniforms.uGlint.value = (glintMinX - 0.15) + p * ((glintMaxX + 0.15) - (glintMinX - 0.15));
+          } else {
+            bustUniforms.uGlint.value = -9;
+          }
+        } else {
+          bustUniforms.uGlint.value = -9;
+        }
+
         const touchExpired = lastTouchTime > 0 && (now - lastTouchTime > 1500);
-        let hitActive = false;
         if (pointerActive && !touchExpired) {
           ndc.set(pointerNdcX, pointerNdcY);
           raycaster.setFromCamera(ndc, camera);
           if (raycaster.ray.intersectPlane(targetPlane, planeHit)) {
             lightTarget.copy(planeHit);
           }
-          if (assemble > 0.72 && raycaster.ray.intersectPlane(bustPlane, bustHit)) {
-            hitActive = true;
-          }
-          headTarget.set(0.54 * pointerNdcX, 0.22 * pointerNdcY);
+          headTarget.set(0.5 * pointerNdcX, 0.18 * pointerNdcY);
 
-          const lightEase = 1 - Math.exp(-dt * 6);
-          const headEase = 1 - Math.exp(-dt * 3.8);
-          sharedUniforms.uLight.value.lerp(lightTarget, lightEase);
+          const lightEase = 1 - Math.exp(-dt * 5);
+          const headEase = 1 - Math.exp(-dt * 3);
+          bustUniforms.uLight.value.lerp(lightTarget, lightEase);
           headState.lerp(headTarget, headEase);
-
-          const pEase = 1 - Math.exp(-dt * 2.5);
-          camParallax.x += (pointerNdcX * PARTICLE_CONFIG.parallaxX - camParallax.x) * pEase;
-          camParallax.y += (pointerNdcY * PARTICLE_CONFIG.parallaxY - camParallax.y) * pEase;
         } else {
           lightTarget.set(
-            1.7 * Math.sin(0.45 * t),
-            0.4 + 0.65 * Math.cos(0.33 * t),
-            2.4
+            1.9 * Math.sin(0.45 * t),
+            0.5 + 0.8 * Math.cos(0.33 * t),
+            2.6
           );
           headTarget.set(
-            0.32 * Math.sin(0.45 * t),
+            0.35 * Math.sin(0.45 * t),
             0.12 * Math.cos(0.33 * t)
           );
           const orbitEase = 1 - Math.exp(-dt * 1.5);
-          sharedUniforms.uLight.value.lerp(lightTarget, orbitEase);
+          bustUniforms.uLight.value.lerp(lightTarget, orbitEase);
           headState.lerp(headTarget, orbitEase);
-
-          const pEase = 1 - Math.exp(-dt * 1.8);
-          camParallax.x += (0 - camParallax.x) * pEase;
-          camParallax.y += (0 - camParallax.y) * pEase;
         }
 
-        camera.position.set(camParallax.x, -0.15 + camParallax.y, baseCamDist);
-        camera.lookAt(target);
-        sharedUniforms.uHead.value.set(headState.x, -headState.y);
-
-        // Organic non-circular sand disintegration + gravity + turbulence + spring restoration
-        const R = PARTICLE_CONFIG.interactionRadius;
-        const maxR2 = (R * 1.38) * (R * 1.38);
-        const repulse = PARTICLE_CONFIG.repulsionStrength;
-        const turb = PARTICLE_CONFIG.turbulenceStrength;
-        const stiff = PARTICLE_CONFIG.springStiffness;
-        const damp = PARTICLE_CONFIG.springDamping;
-        const gravity = PARTICLE_CONFIG.sandGravity;
-        const zScat = PARTICLE_CONFIG.zScatter;
-        const revealGain = PARTICLE_CONFIG.revealGain;
-        const hx = bustHit.x;
-        const hy = bustHit.y;
-        const sdt = Math.min(dt, 0.033);
-
-        revealData.fill(0);
-        let anyActive = false;
-
-        for (let i = 0; i < pCount; i++) {
-          const i3 = i * 3;
-          let dx = dispArr[i3];
-          let dy = dispArr[i3 + 1];
-          let dz = dispArr[i3 + 2];
-          let vx = velArr[i3];
-          let vy = velArr[i3 + 1];
-          let vz = velArr[i3 + 2];
-
-          let pushed = false;
-          if (hitActive) {
-            const rx = posArr[i3] - hx;
-            const ry = posArr[i3 + 1] - hy;
-            const distSq = rx * rx + ry * ry;
-            if (distSq < maxR2) {
-              const rnd = randArr[i];
-              const ang = Math.atan2(ry, rx);
-              // Irregular, evolving organic boundary — never a circle
-              const organicWarp =
-                0.72
-                + 0.26 * Math.sin(ang * 3.0 + t * 0.85 + hx * 2.2)
-                + 0.18 * Math.cos(ang * 5.0 - t * 0.65 + hy * 2.8)
-                + 0.16 * Math.sin(rnd * 31.4 + t * 1.25);
-              const effR = R * organicWarp;
-              if (distSq < effR * effR) {
-                pushed = true;
-                const dist = Math.sqrt(distSq) + 1e-4;
-                const falloff = Math.pow(1 - dist / effR, 1.35);
-                const force = falloff * repulse * (0.6 + rnd * 0.85);
-                const nx = rx / dist;
-                const ny = ry / dist;
-                const swirl = Math.sin(t * 4.5 + rnd * 62.83) * turb * falloff;
-
-                if (rnd < 0.42) {
-                  // Falling sand grains: cascade downward under gravity + slight sideways slip
-                  vx += (nx * force * 0.42 + Math.sin(rnd * 50.0 + t * 3.0) * turb * 0.85) * sdt;
-                  vy += (ny * force * 0.28 - gravity * (0.75 + rnd * 0.8) * falloff) * sdt;
-                  vz += (Math.cos(rnd * 73.1 + t * 2.5) * 0.5 + 0.35) * force * zScat * 0.6 * sdt;
-                } else if (rnd < 0.72) {
-                  // Drifting grains: sweep sideways with organic air turbulence
-                  const side = rnd < 0.57 ? 1 : -1;
-                  vx += (nx * force * 0.65 + side * turb * 1.55 * falloff) * sdt;
-                  vy += (ny * force * 0.45 - gravity * 0.32 * falloff + swirl * 0.5) * sdt;
-                  vz += (Math.sin(rnd * 41.3 + t * 3.0) * 0.6 + 0.2) * force * zScat * 0.7 * sdt;
-                } else {
-                  // Floating outward grains: scatter freely before gently settling
-                  vx += (nx * force - ny * swirl) * sdt;
-                  vy += (ny * force + nx * swirl) * sdt;
-                  vz += (Math.cos(rnd * 91.7 + t * 4.0) * 0.65 + 0.45) * force * zScat * sdt;
-                }
-              }
-            }
-          }
-
-          const d2 = dx * dx + dy * dy + dz * dz;
-          const v2 = vx * vx + vy * vy + vz * vz;
-
-          if (pushed || d2 > 1e-6 || v2 > 1e-5) {
-            anyActive = true;
-            // Underdamped spring pulls sand grains smoothly back home
-            const springMul = pushed ? 0.48 : 1.0;
-            vx += (-dx * stiff * springMul - vx * damp) * sdt;
-            vy += (-dy * stiff * springMul - vy * damp) * sdt;
-            vz += (-dz * stiff * springMul - vz * damp) * sdt;
-            dx += vx * sdt;
-            dy += vy * sdt;
-            dz += vz * sdt;
-            dispArr[i3] = dx;
-            dispArr[i3 + 1] = dy;
-            dispArr[i3 + 2] = dz;
-            velArr[i3] = vx;
-            velArr[i3 + 1] = vy;
-            velArr[i3 + 2] = vz;
-
-            // Splat displacement energy into the EXACT home UV cell of the real photo reveal map
-            if (d2 > 0.0022) {
-              const dispMag = Math.sqrt(d2);
-              const val = Math.min(255, dispMag * revealGain) | 0;
-              const i2 = i * 2;
-              const gx = Math.min(REVEAL_RES - 1, Math.max(0, (uvArr[i2] * REVEAL_RES) | 0));
-              const gy = Math.min(REVEAL_RES - 1, Math.max(0, (uvArr[i2 + 1] * REVEAL_RES) | 0));
-
-              const centerIdx = gy * REVEAL_RES + gx;
-              revealData[centerIdx] = Math.min(255, revealData[centerIdx] + (val >> 1));
-
-              // Generous feathered 3x3 + diagonal spread to reveal full natural-color regions cleanly
-              const adjVal = val >> 2;
-              const diagVal = val >> 3;
-              const hasL = gx > 0, hasR = gx < REVEAL_RES - 1;
-              const hasD = gy > 0, hasU = gy < REVEAL_RES - 1;
-              if (hasL) revealData[centerIdx - 1] = Math.min(255, revealData[centerIdx - 1] + adjVal);
-              if (hasR) revealData[centerIdx + 1] = Math.min(255, revealData[centerIdx + 1] + adjVal);
-              if (hasD) revealData[centerIdx - REVEAL_RES] = Math.min(255, revealData[centerIdx - REVEAL_RES] + adjVal);
-              if (hasU) revealData[centerIdx + REVEAL_RES] = Math.min(255, revealData[centerIdx + REVEAL_RES] + adjVal);
-              if (hasL && hasD) revealData[centerIdx - REVEAL_RES - 1] = Math.min(255, revealData[centerIdx - REVEAL_RES - 1] + diagVal);
-              if (hasR && hasD) revealData[centerIdx - REVEAL_RES + 1] = Math.min(255, revealData[centerIdx - REVEAL_RES + 1] + diagVal);
-              if (hasL && hasU) revealData[centerIdx + REVEAL_RES - 1] = Math.min(255, revealData[centerIdx + REVEAL_RES - 1] + diagVal);
-              if (hasR && hasU) revealData[centerIdx + REVEAL_RES + 1] = Math.min(255, revealData[centerIdx + REVEAL_RES + 1] + diagVal);
-            }
-          } else if (dx !== 0 || dy !== 0 || dz !== 0) {
-            dispArr[i3] = dispArr[i3 + 1] = dispArr[i3 + 2] = 0;
-            velArr[i3] = velArr[i3 + 1] = velArr[i3 + 2] = 0;
-          }
-        }
-
-        if (anyActive) {
-          dispAttr.needsUpdate = true;
-          revealTex.needsUpdate = true;
-        } else {
-          revealTex.needsUpdate = true;
-        }
+        bustUniforms.uHead.value.set(headState.x, -headState.y);
 
         renderer.render(scene, camera);
         rafId = requestAnimationFrame(animate);
@@ -4455,13 +4277,9 @@
       window.addEventListener("beforeunload", () => {
         cancelAnimationFrame(rafId);
         particleGeom.dispose();
-        photoGeom.dispose();
-        photoTex.dispose();
-        revealTex.dispose();
         lightGeom.dispose();
         dustGeom.dispose();
         bustMaterial.dispose();
-        photoMaterial.dispose();
         lightMaterial.dispose();
         dustMaterial.dispose();
         renderer.dispose();
