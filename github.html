@@ -9,6 +9,13 @@
     content="Portfolio of Bidisha Dey — bio-tech integration, AI systems, and creative technology. Built from 66,000 dots." />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
 <style>
     @font-face {
       font-family: "Geist";
@@ -2644,6 +2651,711 @@
     .subpage-main > section:first-child {
       margin-top: 12px;
     }
+
+    /* =====================================================================
+       GITHUB OBSERVATORY / DEVELOPER COMMAND CENTRE
+       ===================================================================== */
+    .obs-shell {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .obs-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(127, 168, 163, 0.24);
+      background: rgba(15, 17, 13, 0.56);
+    }
+
+    .obs-id {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--color-paper);
+    }
+
+    .obs-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .obs-pill {
+      appearance: none;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(201, 212, 184, 0.22);
+      background: rgba(201, 212, 184, 0.05);
+      color: var(--color-dots);
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    .obs-pill:hover,
+    .obs-pill:focus-visible {
+      border-color: var(--color-tech);
+      color: var(--color-paper);
+      background: rgba(127, 168, 163, 0.12);
+      outline: none;
+    }
+
+    .obs-pill.is-on {
+      border-color: var(--color-tech);
+      color: var(--color-paper);
+      background: rgba(127, 168, 163, 0.18);
+    }
+
+    .obs-pill.is-spin .obs-refresh-ico {
+      display: inline-block;
+      animation: obs-spin 0.8s linear infinite;
+    }
+
+    @keyframes obs-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Developer Mode Easter Egg Drawer */
+    .obs-dev-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+    }
+
+    .obs-dev-drawer.is-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .obs-dev-inner {
+      overflow: hidden;
+    }
+
+    .obs-dev-card {
+      margin-top: 2px;
+      padding: 18px;
+      border-radius: 14px;
+      border: 1px solid rgba(127, 168, 163, 0.35);
+      background:
+        radial-gradient(ellipse 60% 90% at 10% 0%, rgba(127, 168, 163, 0.12), transparent 65%),
+        rgba(11, 13, 10, 0.82);
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 18px;
+    }
+
+    .obs-dev-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .obs-dev-stat {
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(201, 212, 184, 0.12);
+      background: rgba(201, 212, 184, 0.03);
+    }
+
+    .obs-dev-stat span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+    }
+
+    .obs-dev-stat strong {
+      display: block;
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--color-paper);
+      font-weight: 500;
+    }
+
+    .obs-commits {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 170px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .obs-commit-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(201, 212, 184, 0.1);
+      background: rgba(15, 17, 13, 0.5);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--color-dots);
+      text-decoration: none;
+    }
+
+    .obs-commit-row:hover {
+      border-color: var(--color-tech);
+      color: var(--color-paper);
+    }
+
+    .obs-commit-msg {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .obs-commit-repo {
+      color: var(--color-tech);
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+
+    /* Main Observatory Stage Grid */
+    .obs-panel {
+      position: relative;
+      padding: 18px;
+      border-radius: 16px;
+      border: 1px solid rgba(201, 212, 184, 0.18);
+      background:
+        radial-gradient(ellipse 70% 55% at 50% 0%, rgba(127, 168, 163, 0.08), transparent 65%),
+        rgba(13, 15, 11, 0.66);
+      box-shadow: inset 0 1px 0 rgba(240, 229, 200, 0.08);
+    }
+
+    .obs-panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .obs-panel-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--color-paper);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .obs-panel-title::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--color-tech);
+      box-shadow: 0 0 10px rgba(127, 168, 163, 0.75);
+    }
+
+    /* 1. 3D Contribution Galaxy */
+    .obs-galaxy-wrap {
+      position: relative;
+      width: 100%;
+      height: 360px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(127, 168, 163, 0.22);
+      background:
+        radial-gradient(ellipse 65% 60% at 50% 50%, rgba(127, 168, 163, 0.09) 0%, rgba(15, 17, 13, 0.92) 72%);
+      cursor: crosshair;
+    }
+
+    .obs-galaxy-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .obs-galaxy-hud {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .obs-readout {
+      pointer-events: auto;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(127, 168, 163, 0.34);
+      background: rgba(15, 17, 13, 0.82);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--color-paper);
+      letter-spacing: 0.03em;
+    }
+
+    .obs-timeline {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(201, 212, 184, 0.2);
+      background: rgba(15, 17, 13, 0.82);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--color-dots);
+    }
+
+    .obs-timeline input[type="range"] {
+      width: 130px;
+      accent-color: var(--color-tech);
+      cursor: pointer;
+    }
+
+    .obs-heatmap-fallback {
+      display: none;
+    }
+
+    .obs-heatmap-fallback.is-visible {
+      display: block;
+    }
+
+    .obs-galaxy-wrap.is-hidden {
+      display: none;
+    }
+
+    /* 2-col Dual Viz: Orbital Language DNA + Tech Constellation */
+    .obs-viz-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.35fr);
+      gap: 18px;
+    }
+
+    /* 3. Interactive Orbital Language DNA */
+    .obs-dna-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .obs-dna-svg-box {
+      position: relative;
+      width: min(290px, 100%);
+      aspect-ratio: 1 / 1;
+    }
+
+    .obs-dna-svg-box svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .obs-dna-arc {
+      fill: none;
+      stroke-linecap: round;
+      cursor: pointer;
+      transition: stroke-width 0.25s ease, opacity 0.25s ease, filter 0.25s ease;
+    }
+
+    .obs-dna-arc:hover,
+    .obs-dna-arc.is-selected {
+      filter: drop-shadow(0 0 8px currentColor);
+    }
+
+    .obs-dna-arc.is-dim {
+      opacity: 0.22;
+    }
+
+    .obs-dna-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+      padding: 0 42px;
+    }
+
+    .obs-dna-center-val {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      color: var(--color-paper);
+      line-height: 1.1;
+    }
+
+    .obs-dna-center-lbl {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--color-tech);
+    }
+
+    .obs-dna-center-bytes {
+      margin-top: 3px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--color-muted);
+    }
+
+    .obs-dna-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    /* 5. Technology Constellation */
+    .obs-const-box {
+      position: relative;
+      width: 100%;
+      min-height: 300px;
+      border-radius: 12px;
+      border: 1px solid rgba(201, 212, 184, 0.12);
+      background: radial-gradient(circle at 50% 50%, rgba(127, 168, 163, 0.06), transparent 72%);
+      overflow: hidden;
+    }
+
+    .obs-const-box svg {
+      display: block;
+      width: 100%;
+      height: 310px;
+    }
+
+    .obs-edge {
+      stroke: rgba(201, 212, 184, 0.16);
+      stroke-width: 1.2;
+      transition: stroke 0.25s ease, stroke-width 0.25s ease, opacity 0.25s ease;
+    }
+
+    .obs-edge.is-lit {
+      stroke: var(--color-tech);
+      stroke-width: 2;
+      opacity: 1;
+    }
+
+    .obs-edge.is-dim {
+      opacity: 0.1;
+    }
+
+    .obs-node {
+      cursor: pointer;
+      transition: opacity 0.25s ease;
+    }
+
+    .obs-node.is-dim {
+      opacity: 0.22;
+    }
+
+    .obs-node text {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      fill: var(--color-paper);
+      user-select: none;
+    }
+
+    .obs-node-detail {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(127, 168, 163, 0.24);
+      background: rgba(15, 17, 13, 0.55);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--color-dots);
+    }
+
+    /* 2. Premium 3D Tilt Repository Cards */
+    .obs-repo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 16px;
+      perspective: 1100px;
+    }
+
+    .obs-repo-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px;
+      border-radius: 14px;
+      border: 1px solid rgba(201, 212, 184, 0.22);
+      background:
+        linear-gradient(155deg, rgba(201, 212, 184, 0.08) 0%, rgba(15, 17, 13, 0.72) 55%);
+      box-shadow:
+        inset 0 1px 0 rgba(240, 229, 200, 0.14),
+        0 18px 36px -22px rgba(0, 0, 0, 0.72);
+      transform-style: preserve-3d;
+      transition: transform 0.22s ease, border-color 0.25s ease, opacity 0.25s ease;
+      overflow: hidden;
+    }
+
+    .obs-repo-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(240, 229, 200, 0.14), transparent 65%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .obs-repo-card:hover {
+      border-color: rgba(127, 168, 163, 0.58);
+    }
+
+    .obs-repo-card:hover::before {
+      opacity: 1;
+    }
+
+    .obs-repo-card.is-filtered-out {
+      opacity: 0.18;
+      transform: scale(0.98) !important;
+      pointer-events: none;
+    }
+
+    .obs-repo-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--color-muted);
+    }
+
+    .obs-repo-title {
+      margin: 8px 0 6px;
+      font-family: var(--font-sans);
+      font-size: 17px;
+      font-weight: 500;
+      color: var(--color-paper);
+      letter-spacing: -0.01em;
+    }
+
+    .obs-repo-desc {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--color-dots);
+      opacity: 0.86;
+    }
+
+    .obs-repo-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .obs-tag {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      border: 1px solid rgba(127, 168, 163, 0.26);
+      color: var(--color-tech);
+      background: rgba(127, 168, 163, 0.08);
+    }
+
+    .obs-repo-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(201, 212, 184, 0.1);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .obs-repo-links {
+      display: inline-flex;
+      gap: 10px;
+    }
+
+    .obs-repo-links a {
+      color: var(--color-paper);
+      text-decoration: none;
+      opacity: 0.85;
+      transition: opacity 0.2s ease, color 0.2s ease;
+    }
+
+    .obs-repo-links a:hover {
+      opacity: 1;
+      color: var(--color-tech);
+    }
+
+    /* 4. Observatory Developer Terminal */
+    .obs-term {
+      border-radius: 14px;
+      border: 1px solid rgba(127, 168, 163, 0.28);
+      background: rgba(10, 12, 9, 0.86);
+      overflow: hidden;
+      font-family: var(--font-mono);
+    }
+
+    .obs-term-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      border-bottom: 1px solid rgba(201, 212, 184, 0.12);
+      background: rgba(201, 212, 184, 0.04);
+      font-size: 10.5px;
+      color: var(--color-muted);
+    }
+
+    .obs-term-dots {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .obs-term-dots span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(201, 212, 184, 0.28);
+    }
+
+    .obs-term-dots span:nth-child(1) { background: rgba(127, 168, 163, 0.85); }
+
+    .obs-term-log {
+      max-height: 220px;
+      min-height: 110px;
+      overflow-y: auto;
+      padding: 12px 14px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--color-dots);
+      white-space: pre-wrap;
+    }
+
+    .obs-term-line.is-cmd { color: var(--color-paper); }
+    .obs-term-line.is-accent { color: var(--color-tech); }
+
+    .obs-term-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid rgba(201, 212, 184, 0.1);
+      background: rgba(15, 17, 13, 0.7);
+    }
+
+    .obs-term-prompt {
+      color: var(--color-tech);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .obs-term-input {
+      flex: 1;
+      background: transparent;
+      border: 0;
+      outline: none;
+      color: var(--color-paper);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      caret-color: var(--color-tech);
+    }
+
+    /* Light Mode Compatibility */
+    html[data-theme="light"] .obs-toolbar,
+    html[data-theme="light"] .obs-panel,
+    html[data-theme="light"] .obs-repo-card,
+    html[data-theme="light"] .obs-readout,
+    html[data-theme="light"] .obs-timeline,
+    html[data-theme="light"] .obs-node-detail,
+    html[data-theme="light"] .obs-dev-card {
+      background: rgba(244, 241, 232, 0.82);
+      border-color: rgba(22, 26, 18, 0.16);
+      color: #161a12;
+    }
+
+    html[data-theme="light"] .obs-term {
+      background: rgba(236, 232, 220, 0.92);
+      border-color: rgba(22, 26, 18, 0.2);
+    }
+
+    html[data-theme="light"] .obs-term-form {
+      background: rgba(228, 224, 212, 0.9);
+    }
+
+    html[data-theme="light"] .obs-galaxy-wrap {
+      background: radial-gradient(ellipse 65% 60% at 50% 50%, rgba(34, 122, 111, 0.1) 0%, rgba(238, 234, 222, 0.96) 72%);
+    }
+
+    html[data-theme="light"] .obs-node text {
+      fill: #161a12;
+    }
+
+    @media (max-width: 920px) {
+      .obs-viz-grid,
+      .obs-dev-card {
+        grid-template-columns: 1fr;
+      }
+      .obs-galaxy-wrap {
+        height: 300px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .obs-dev-meta {
+        grid-template-columns: 1fr;
+      }
+      .obs-timeline input[type="range"] {
+        width: 92px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .obs-repo-card,
+      .obs-dev-drawer,
+      .obs-dna-arc {
+        transition: none !important;
+      }
+      .obs-pill.is-spin .obs-refresh-ico {
+        animation: none !important;
+      }
+    }
   </style>
 </head>
 
@@ -2679,95 +3391,175 @@
   <main class="content-wrap subpage-main">
     <section id="github" class="glass-section">
       <div class="section-head">
-        <h2 class="section-title">GitHub Activity</h2>
-        <p class="section-sub">Live Telemetry &amp; Contributions · @bidishaa07</p>
+        <h2 class="section-title">GitHub Observatory</h2>
+        <p class="section-sub">Developer Command Centre · @bidishaa07</p>
       </div>
 
-      <div class="gh-hud" id="gh-hud">
-        <div class="gh-hud-top">
-          <span class="gh-hud-id"><span class="gh-live-dot" aria-hidden="true"></span>BIDISHAA07 // LIVE GITHUB
-            TELEMETRY HUD</span>
-          <span class="gh-hud-sync" id="gh-sync">SYNCING GITHUB API…</span>
+      <div class="obs-shell" id="obs-shell">
+        <!-- Observatory Control Bar -->
+        <div class="obs-toolbar">
+          <span class="obs-id"><span class="gh-live-dot" aria-hidden="true"></span>BIDISHAA07 // GITHUB OBSERVATORY</span>
+          <div class="obs-actions">
+            <span class="gh-hud-sync" id="gh-sync">SYNCING GITHUB API…</span>
+            <button class="obs-pill" id="obs-refresh-btn" type="button" title="Refresh live GitHub data"><span class="obs-refresh-ico" aria-hidden="true">↻</span> Refresh</button>
+            <button class="obs-pill" id="obs-sfx-btn" type="button" aria-pressed="false" title="Toggle subtle UI sound effects">SFX: Off</button>
+            <button class="obs-pill" id="dev-mode-btn" type="button" aria-expanded="false" aria-controls="obs-dev-drawer">// DEVELOPER MODE</button>
+          </div>
         </div>
 
+        <!-- Developer Mode Easter Egg Drawer -->
+        <div class="obs-dev-drawer" id="obs-dev-drawer" aria-hidden="true">
+          <div class="obs-dev-inner">
+            <div class="obs-dev-card">
+              <div>
+                <div class="obs-panel-title" style="margin-bottom: 12px;">Extended Telemetry</div>
+                <div class="obs-dev-meta">
+                  <div class="obs-dev-stat"><span>Followers / Following</span><strong id="dev-follow">—</strong></div>
+                  <div class="obs-dev-stat"><span>Public Gists</span><strong id="dev-gists">—</strong></div>
+                  <div class="obs-dev-stat"><span>Account Created</span><strong id="dev-created">—</strong></div>
+                  <div class="obs-dev-stat"><span>Cache &amp; Rate</span><strong id="dev-rate">—</strong></div>
+                </div>
+              </div>
+              <div>
+                <div class="obs-panel-title" style="margin-bottom: 12px;">Recent Push Activity</div>
+                <div class="obs-commits" id="obs-commits">
+                  <div class="obs-commit-row"><span class="obs-commit-msg">Loading recent public events…</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Animated KPI Telemetry Strip -->
         <div class="gh-kpi-grid">
           <div class="gh-kpi">
             <span class="gh-kpi-label">Public Repositories</span>
             <div class="gh-kpi-row">
-              <span class="gh-kpi-val" id="gh-kpi-repos">7</span>
+              <span class="gh-kpi-val" id="gh-kpi-repos">0</span>
               <span class="gh-kpi-tag">ACTIVE</span>
             </div>
           </div>
           <div class="gh-kpi">
             <span class="gh-kpi-label">Stars Earned</span>
             <div class="gh-kpi-row">
-              <span class="gh-kpi-val" id="gh-kpi-stars">1</span>
+              <span class="gh-kpi-val" id="gh-kpi-stars">0</span>
               <span class="gh-kpi-tag">STARS</span>
             </div>
           </div>
           <div class="gh-kpi">
             <span class="gh-kpi-label">Languages Detected</span>
             <div class="gh-kpi-row">
-              <span class="gh-kpi-val is-accent" id="gh-kpi-langs">3</span>
+              <span class="gh-kpi-val is-accent" id="gh-kpi-langs">0</span>
               <span class="gh-kpi-tag">POLYGLOT</span>
             </div>
           </div>
           <div class="gh-kpi">
-            <span class="gh-kpi-label">Repo Homepages</span>
+            <span class="gh-kpi-label">Contributions (1Y)</span>
             <div class="gh-kpi-row">
-              <span class="gh-kpi-val is-accent" id="gh-kpi-sites">2</span>
-              <span class="gh-kpi-tag" id="gh-kpi-site-note">+ cybernexus-web.onrender.com</span>
+              <span class="gh-kpi-val is-accent" id="gh-kpi-contribs">0</span>
+              <span class="gh-kpi-tag" id="gh-kpi-site-note">LIVE</span>
             </div>
           </div>
         </div>
 
-        <div class="gh-mid-grid">
-          <div class="gh-subcard">
-            <div class="gh-sub-head">
-              <span>Code DNA // Public Repositories</span>
-              <span class="gh-sub-right" id="gh-dna-size">INDEXED</span>
+        <!-- 1. Interactive 3D Contribution Galaxy (with Heatmap Fallback) -->
+        <div class="obs-panel">
+          <div class="obs-panel-head">
+            <span class="obs-panel-title">Contribution Galaxy · 3D Constellation</span>
+            <div class="obs-actions">
+              <span class="gh-sub-right" id="github-total">Loading contributions…</span>
+              <button class="obs-pill is-on" id="obs-view-galaxy" type="button">Galaxy</button>
+              <button class="obs-pill" id="obs-view-heatmap" type="button">Heatmap</button>
             </div>
-            <div class="gh-dna-bar" id="gh-dna-bar"></div>
-            <div class="gh-dna-legend" id="gh-dna-legend"></div>
           </div>
 
-          <div class="gh-subcard">
-            <div class="gh-sub-head">
-              <span>Recently Pushed Public Repos</span>
-              <span class="gh-sub-right">Last Pushed</span>
+          <div class="obs-galaxy-wrap" id="obs-galaxy-wrap" aria-label="Interactive 3D GitHub contribution galaxy">
+            <div class="obs-galaxy-hud">
+              <div class="obs-readout" id="galaxy-readout">Click any star cluster to inspect date &amp; count</div>
+              <label class="obs-timeline" for="galaxy-timeline">
+                <span id="galaxy-timeline-lbl">All Year</span>
+                <input id="galaxy-timeline" type="range" min="1" max="12" value="12" aria-label="Explore contribution history by months" />
+              </label>
             </div>
-            <div class="gh-repo-list" id="gh-repo-list"></div>
+          </div>
+
+          <div class="obs-heatmap-fallback" id="obs-heatmap-wrap">
+            <div class="github-meta">
+              <span class="gh-sub-right">Classic 365-day contribution matrix</span>
+              <div class="github-legend" aria-hidden="true">
+                <span>Less</span>
+                <span class="legend-cell gh-l0"></span>
+                <span class="legend-cell gh-l1"></span>
+                <span class="legend-cell gh-l2"></span>
+                <span class="legend-cell gh-l3"></span>
+                <span class="legend-cell gh-l4"></span>
+                <span>More</span>
+              </div>
+            </div>
+            <div class="github-scroll">
+              <div class="github-grid" id="github-grid" role="img" aria-label="GitHub contribution heatmap for bidishaa07"></div>
+            </div>
+            <div class="github-tooltip" id="github-tooltip">Hover any day to inspect contributions</div>
           </div>
         </div>
 
-        <div class="gh-flagship">
-          <svg width="36" height="14" viewBox="0 0 36 14" fill="none" stroke="var(--color-tech)" stroke-width="1.5"
-            aria-hidden="true">
-            <polyline points="0,7 9,7 13,2 17,12 21,5 25,7 36,7" />
-          </svg>
-          <span class="gh-flagship-tag">Flagship:</span>
-          <span>AuroraHR &amp; CYBERNEXUS • Multi-Agent AI • FastAPI + pgvector • Next.js / React</span>
-        </div>
-      </div>
+        <!-- 3 & 5. Orbital Language DNA + Technology Constellation -->
+        <div class="obs-viz-grid">
+          <div class="obs-panel">
+            <div class="obs-panel-head">
+              <span class="obs-panel-title">Language DNA</span>
+              <button class="obs-pill" id="obs-lang-reset" type="button">All Languages</button>
+            </div>
+            <div class="obs-dna-wrap">
+              <div class="obs-dna-svg-box">
+                <svg id="obs-dna-svg" viewBox="0 0 260 260" role="img" aria-label="Orbital programming language usage chart"></svg>
+                <div class="obs-dna-center">
+                  <span class="obs-dna-center-val" id="obs-dna-val">—</span>
+                  <span class="obs-dna-center-lbl" id="obs-dna-lbl">Hover ring</span>
+                  <span class="obs-dna-center-bytes" id="obs-dna-bytes">Loading bytes…</span>
+                </div>
+              </div>
+              <div class="obs-dna-pills" id="obs-dna-pills"></div>
+            </div>
+          </div>
 
-      <div class="github-panel">
-        <div class="github-meta">
-          <span class="github-total" id="github-total">Loading contributions…</span>
-          <div class="github-legend" aria-hidden="true">
-            <span>Less</span>
-            <span class="legend-cell gh-l0"></span>
-            <span class="legend-cell gh-l1"></span>
-            <span class="legend-cell gh-l2"></span>
-            <span class="legend-cell gh-l3"></span>
-            <span class="legend-cell gh-l4"></span>
-            <span>More</span>
+          <div class="obs-panel">
+            <div class="obs-panel-head">
+              <span class="obs-panel-title">Technology Constellation</span>
+              <button class="obs-pill" id="obs-const-reset" type="button">Reset Focus</button>
+            </div>
+            <div class="obs-const-box">
+              <svg id="obs-const-svg" viewBox="0 0 560 310" role="img" aria-label="Network connecting projects and technologies"></svg>
+            </div>
+            <div class="obs-node-detail" id="obs-node-detail">
+              <span>Click any technology or project node to trace connections.</span>
+            </div>
           </div>
         </div>
-        <div class="github-scroll">
-          <div class="github-grid" id="github-grid" role="img" aria-label="GitHub contribution heatmap for bidishaa07">
+
+        <!-- 2. Premium 3D Repository Cards -->
+        <div class="obs-panel">
+          <div class="obs-panel-head">
+            <span class="obs-panel-title">3D Repository Deck</span>
+            <span class="gh-sub-right" id="obs-repo-filter-lbl">Showing all public repositories</span>
+          </div>
+          <div class="obs-repo-grid" id="obs-repo-grid">
+            <div class="obs-repo-card"><p class="obs-repo-desc">Fetching live repositories from GitHub API…</p></div>
           </div>
         </div>
-        <div class="github-tooltip" id="github-tooltip">Hover any day to inspect contributions</div>
+
+        <!-- 4. Interactive Developer Terminal -->
+        <div class="obs-term" id="obs-terminal">
+          <div class="obs-term-bar">
+            <span class="obs-term-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span>obs_terminal · bidishaa07@github</span>
+          </div>
+          <div class="obs-term-log" id="obs-term-log" aria-live="polite"></div>
+          <form class="obs-term-form" id="obs-term-form" autocomplete="off">
+            <span class="obs-term-prompt">obs@bidishaa07:~$</span>
+            <input class="obs-term-input" id="obs-term-input" type="text" placeholder='Type "help" (repos, languages, featured, stats, clear)' aria-label="Developer observatory terminal command" />
+          </form>
+        </div>
       </div>
     </section>
 
@@ -3649,190 +4441,948 @@
       });
     })();
 
-    // GitHub Contributions Grid
+    // =====================================================================
+    // GitHub Observatory / Developer Command Centre (@bidishaa07)
+    // =====================================================================
     (function () {
-      const gridEl = document.getElementById("github-grid");
-      const totalEl = document.getElementById("github-total");
-      const tipEl = document.getElementById("github-tooltip");
-      if (!gridEl || !totalEl) return;
+      const shell = document.getElementById("obs-shell");
+      if (!shell) return;
 
-      fetch("https://github-contributions-api.jogruber.de/v4/bidishaa07?y=last")
-        .then((r) => {
-          if (!r.ok) throw new Error(`HTTP ${r.status}`);
-          return r.json();
-        })
-        .then((data) => {
-          const total = data?.total?.lastYear ?? 0;
-          totalEl.textContent = `${total} contributions in the last year`;
-          const items = Array.isArray(data?.contributions) ? data.contributions : [];
-          const frag = document.createDocumentFragment();
+      const USER = "bidishaa07";
+      const CACHE_KEY = "obs_github_cache_v2";
+      const CACHE_TTL_MS = 10 * 60 * 1000;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const isTouch = window.matchMedia("(pointer: coarse)").matches;
 
-          items.forEach((day) => {
-            const cell = document.createElement("div");
-            const level = Math.max(0, Math.min(4, Number(day.level) || 0));
-            cell.className = `gh-cell gh-l${level}`;
-            cell.setAttribute("aria-label", `${day.count} contributions on ${day.date}`);
-            cell.addEventListener("pointerenter", () => {
-              if (tipEl) {
-                tipEl.textContent = `${day.count} contribution${day.count === 1 ? "" : "s"} on ${day.date}`;
-              }
-            });
-            frag.appendChild(cell);
-          });
-
-          gridEl.appendChild(frag);
-        })
-        .catch(() => {
-          totalEl.textContent = "View @bidishaa07 contributions on GitHub";
-          if (tipEl) {
-            tipEl.innerHTML = '<a href="https://github.com/bidishaa07" target="_blank" rel="noopener noreferrer" style="color: var(--color-paper);">Open github.com/bidishaa07 →</a>';
-          }
-        });
-
-      // Live GitHub Telemetry HUD (users + repos)
       const syncEl = document.getElementById("gh-sync");
+      const refreshBtn = document.getElementById("obs-refresh-btn");
+      const sfxBtn = document.getElementById("obs-sfx-btn");
+      const devBtn = document.getElementById("dev-mode-btn");
+      const devDrawer = document.getElementById("obs-dev-drawer");
+      const devFollow = document.getElementById("dev-follow");
+      const devGists = document.getElementById("dev-gists");
+      const devCreated = document.getElementById("dev-created");
+      const devRate = document.getElementById("dev-rate");
+      const commitsEl = document.getElementById("obs-commits");
+
       const kpiRepos = document.getElementById("gh-kpi-repos");
       const kpiStars = document.getElementById("gh-kpi-stars");
       const kpiLangs = document.getElementById("gh-kpi-langs");
-      const kpiSites = document.getElementById("gh-kpi-sites");
+      const kpiContribs = document.getElementById("gh-kpi-contribs");
       const kpiSiteNote = document.getElementById("gh-kpi-site-note");
-      const dnaSizeEl = document.getElementById("gh-dna-size");
-      const dnaBarEl = document.getElementById("gh-dna-bar");
-      const dnaLegendEl = document.getElementById("gh-dna-legend");
-      const repoListEl = document.getElementById("gh-repo-list");
+
+      const totalEl = document.getElementById("github-total");
+      const gridEl = document.getElementById("github-grid");
+      const tipEl = document.getElementById("github-tooltip");
+      const galaxyWrap = document.getElementById("obs-galaxy-wrap");
+      const heatmapWrap = document.getElementById("obs-heatmap-wrap");
+      const viewGalaxyBtn = document.getElementById("obs-view-galaxy");
+      const viewHeatmapBtn = document.getElementById("obs-view-heatmap");
+      const readoutEl = document.getElementById("galaxy-readout");
+      const timelineInput = document.getElementById("galaxy-timeline");
+      const timelineLbl = document.getElementById("galaxy-timeline-lbl");
+
+      const dnaSvg = document.getElementById("obs-dna-svg");
+      const dnaVal = document.getElementById("obs-dna-val");
+      const dnaLbl = document.getElementById("obs-dna-lbl");
+      const dnaBytes = document.getElementById("obs-dna-bytes");
+      const dnaPills = document.getElementById("obs-dna-pills");
+      const langResetBtn = document.getElementById("obs-lang-reset");
+
+      const constSvg = document.getElementById("obs-const-svg");
+      const constResetBtn = document.getElementById("obs-const-reset");
+      const nodeDetail = document.getElementById("obs-node-detail");
+
+      const repoGrid = document.getElementById("obs-repo-grid");
+      const repoFilterLbl = document.getElementById("obs-repo-filter-lbl");
+
+      const termLog = document.getElementById("obs-term-log");
+      const termForm = document.getElementById("obs-term-form");
+      const termInput = document.getElementById("obs-term-input");
 
       const langColors = {
-        Python: "#8ec7bf",
-        JavaScript: "#f7ecd0",
-        TypeScript: "#6ca6d9",
+        Python: "#7fa8a3",
+        JavaScript: "#f0e5c8",
+        TypeScript: "#8cb4d8",
+        HTML: "#d4947a",
+        CSS: "#a89ec9",
         C: "#96a67c",
-        HTML: "#d4847a",
-        CSS: "#a992d6",
+        "C++": "#a5b58a",
+        "Jupyter Notebook": "#d9b97e",
+        Shell: "#7f8a6a",
         Other: "#7f8a6a"
       };
 
-      function renderTelemetry(user, repos) {
-        if (syncEl) {
-          const now = new Date();
-          const pad = (n) => String(n).padStart(2, "0");
-          syncEl.textContent = `AUTO-SYNCED: ${now.getUTCFullYear()}-${pad(now.getUTCMonth() + 1)}-${pad(now.getUTCDate())} ${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())} UTC`;
-        }
+      const state = {
+        user: null,
+        repos: [],
+        langBytes: [],
+        contributions: [],
+        totalContribs: 0,
+        events: [],
+        syncedAt: null,
+        rateRemaining: null,
+        activeLang: null,
+        galaxyMonths: 12,
+        sfxOn: false,
+        devMode: false
+      };
 
-        const publicRepos = user?.public_repos ?? repos.length;
-        const stars = repos.reduce((sum, r) => sum + (r.stargazers_count || 0), 0);
-        const homepages = repos.filter((r) => r.homepage && r.homepage.trim().length > 0);
-        const langMap = new Map();
-        let totalSize = 0;
+      // Optional subtle UI SFX (OFF by default)
+      let obsAudio = null;
+      function obsTick(freq = 640, dur = 0.03) {
+        if (!state.sfxOn) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!obsAudio) obsAudio = new AC();
+        if (obsAudio.state === "suspended") obsAudio.resume().catch(() => {});
+        const t0 = obsAudio.currentTime;
+        const osc = obsAudio.createOscillator();
+        const gain = obsAudio.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, t0);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.65, t0 + dur);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(0.03, t0 + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.015);
+        osc.connect(gain);
+        gain.connect(obsAudio.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.02);
+      }
 
-        repos.forEach((r) => {
-          const lang = r.language || "Other";
-          const sz = Math.max(1, r.size || 1);
-          totalSize += sz;
-          langMap.set(lang, (langMap.get(lang) || 0) + sz);
+      if (sfxBtn) {
+        sfxBtn.addEventListener("click", () => {
+          state.sfxOn = !state.sfxOn;
+          sfxBtn.classList.toggle("is-on", state.sfxOn);
+          sfxBtn.setAttribute("aria-pressed", String(state.sfxOn));
+          sfxBtn.textContent = state.sfxOn ? "SFX: On" : "SFX: Off";
+          if (state.sfxOn) obsTick(780, 0.04);
         });
+      }
 
-        const sortedLangs = Array.from(langMap.entries()).sort((a, b) => b[1] - a[1]);
-        const distinctLangs = sortedLangs.filter(([l]) => l !== "Other").length || sortedLangs.length;
+      // Developer Mode Easter Egg toggle
+      if (devBtn && devDrawer) {
+        devBtn.addEventListener("click", () => {
+          state.devMode = !state.devMode;
+          devBtn.classList.toggle("is-on", state.devMode);
+          devBtn.setAttribute("aria-expanded", String(state.devMode));
+          devDrawer.classList.toggle("is-open", state.devMode);
+          devDrawer.setAttribute("aria-hidden", String(!state.devMode));
+          obsTick(state.devMode ? 880 : 480, 0.05);
+          if (state.devMode) loadPublicEvents();
+        });
+      }
 
-        if (kpiRepos) kpiRepos.textContent = String(publicRepos);
-        if (kpiStars) kpiStars.textContent = String(stars);
-        if (kpiLangs) kpiLangs.textContent = String(distinctLangs);
-        if (kpiSites) kpiSites.textContent = String(homepages.length);
-        if (kpiSiteNote && homepages[0]?.homepage) {
-          kpiSiteNote.textContent = `+ ${homepages[0].homepage.replace(/^https?:\/\//, "").replace(/\/$/, "")}`;
+      // Animated KPI counter
+      function animateCount(el, target) {
+        if (!el) return;
+        const end = Math.max(0, Number(target) || 0);
+        if (reduced) {
+          el.textContent = end.toLocaleString();
+          return;
         }
-        if (dnaSizeEl) {
-          dnaSizeEl.textContent = `${totalSize.toLocaleString()} KB INDEXED`;
+        const start = performance.now();
+        const dur = 820;
+        function step(now) {
+          const p = Math.min(1, (now - start) / dur);
+          const e = 1 - Math.pow(1 - p, 3);
+          el.textContent = Math.round(end * e).toLocaleString();
+          if (p < 1) requestAnimationFrame(step);
         }
+        requestAnimationFrame(step);
+      }
 
-        if (dnaBarEl && dnaLegendEl && totalSize > 0) {
-          dnaBarEl.innerHTML = "";
-          dnaLegendEl.innerHTML = "";
-          sortedLangs.forEach(([lang, sz]) => {
-            const pct = ((sz / totalSize) * 100).toFixed(1);
-            const color = langColors[lang] || langColors.Other;
+      // View toggle: Galaxy / Heatmap
+      function setView(mode) {
+        const isGalaxy = mode === "galaxy";
+        if (galaxyWrap) galaxyWrap.classList.toggle("is-hidden", !isGalaxy);
+        if (heatmapWrap) heatmapWrap.classList.toggle("is-visible", !isGalaxy);
+        if (viewGalaxyBtn) viewGalaxyBtn.classList.toggle("is-on", isGalaxy);
+        if (viewHeatmapBtn) viewHeatmapBtn.classList.toggle("is-on", !isGalaxy);
+        obsTick(isGalaxy ? 720 : 560, 0.03);
+      }
+      if (viewGalaxyBtn) viewGalaxyBtn.addEventListener("click", () => setView("galaxy"));
+      if (viewHeatmapBtn) viewHeatmapBtn.addEventListener("click", () => setView("heatmap"));
 
-            const seg = document.createElement("div");
-            seg.className = "gh-dna-seg";
-            seg.style.width = `${pct}%`;
-            seg.style.background = color;
-            seg.title = `${lang}: ${pct}%`;
-            dnaBarEl.appendChild(seg);
+      // Format bytes helper
+      function fmtBytes(b) {
+        if (b >= 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+        if (b >= 1024) return `${(b / 1024).toFixed(1)} KB`;
+        return `${b} B`;
+      }
 
-            const item = document.createElement("div");
-            item.className = "gh-dna-item";
-            item.innerHTML = `<span class="gh-dna-name"><span class="gh-dot" style="background:${color}"></span>${lang}</span><span class="gh-dna-pct">${pct}%</span>`;
-            dnaLegendEl.appendChild(item);
-          });
-        }
+      // Timestamp formatting
+      function fmtSync(ts) {
+        const d = new Date(ts);
+        const pad = (n) => String(n).padStart(2, "0");
+        return `SYNCED ${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
+      }
 
-        if (repoListEl) {
-          repoListEl.innerHTML = "";
-          repos.slice(0, 4).forEach((r) => {
-            const lang = r.language || "Other";
-            const color = langColors[lang] || langColors.Other;
-            const date = (r.pushed_at || r.updated_at || "").slice(0, 10);
-            const row = document.createElement("a");
-            row.className = "gh-repo-row";
-            row.href = r.html_url;
-            row.target = "_blank";
-            row.rel = "noopener noreferrer";
-            row.innerHTML = `
-              <span class="gh-repo-name"><span class="gh-dot" style="background:${color}"></span>${r.name}</span>
-              <span class="gh-repo-lang">${lang}</span>
-              <span class="gh-repo-stars">${r.stargazers_count || 0} stars</span>
-              <span class="gh-repo-date">${date}</span>
-            `;
-            repoListEl.appendChild(row);
-          });
-        }
-
-        // Dynamically append any newly created GitHub repos into #projects
-        const projectsGrid = document.querySelector("#projects .projects-grid");
-        if (projectsGrid) {
-          const existingUrls = new Set(
-            Array.from(projectsGrid.querySelectorAll("a[href]")).map((a) => a.getAttribute("href").toLowerCase())
-          );
-          const skipNames = new Set(["programminglab", "hrms-pre-aurorahr-."]);
-          repos.forEach((r) => {
-            if (!r.html_url || existingUrls.has(r.html_url.toLowerCase()) || skipNames.has((r.name || "").toLowerCase())) return;
-            const card = document.createElement("article");
-            card.className = "card";
-            const lang = r.language || "Code";
-            const desc = r.description || "Open-source project hosted on GitHub.";
-            const demoLink = r.homepage ? `<a href="${r.homepage}" target="_blank" rel="noopener noreferrer">Live Demo →</a>` : "";
-            card.innerHTML = `
-              <div>
-                <div class="card-top">
-                  <span class="card-tag">GitHub · Live Sync</span>
-                  <span class="card-lang">${lang}</span>
-                </div>
-                <h3>${r.name}</h3>
-                <p>${desc}</p>
-                <div class="stack"><span class="chip">${lang}</span></div>
-              </div>
-              <div class="card-links">
-                ${demoLink}
-                <a href="${r.html_url}" target="_blank" rel="noopener noreferrer">Source Code →</a>
-              </div>
-            `;
-            projectsGrid.appendChild(card);
-          });
+      // Cache helpers
+      function readCache() {
+        try {
+          const raw = localStorage.getItem(CACHE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (Date.now() - (parsed.syncedAt || 0) > CACHE_TTL_MS) return null;
+          return parsed;
+        } catch {
+          return null;
         }
       }
 
-      Promise.all([
-        fetch("https://api.github.com/users/bidishaa07").then((r) => (r.ok ? r.json() : null)),
-        fetch("https://api.github.com/users/bidishaa07/repos?sort=pushed&per_page=30").then((r) => (r.ok ? r.json() : null))
-      ])
-        .then(([user, repos]) => {
-          if (Array.isArray(repos) && repos.length) {
-            renderTelemetry(user, repos);
-          }
-        })
-        .catch(() => {
-          if (syncEl) syncEl.textContent = "LIVE PROFILE: github.com/bidishaa07";
+      function writeCache(payload) {
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+        } catch {}
+      }
+
+      // Classic Heatmap renderer (always populated as fallback + toggle)
+      function renderHeatmap(items) {
+        if (!gridEl) return;
+        gridEl.innerHTML = "";
+        const frag = document.createDocumentFragment();
+        items.forEach((day) => {
+          const cell = document.createElement("div");
+          const level = Math.max(0, Math.min(4, Number(day.level) || 0));
+          cell.className = `gh-cell gh-l${level}`;
+          cell.setAttribute("aria-label", `${day.count} contributions on ${day.date}`);
+          cell.addEventListener("pointerenter", () => {
+            if (tipEl) tipEl.textContent = `${day.count} contribution${day.count === 1 ? "" : "s"} on ${day.date}`;
+          });
+          frag.appendChild(cell);
         });
+        gridEl.appendChild(frag);
+      }
+
+      // 1. 3D Contribution Galaxy (Three.js lazy dynamic import)
+      let galaxyController = null;
+      async function initGalaxy(items) {
+        if (!galaxyWrap || !items.length || reduced) {
+          setView("heatmap");
+          return;
+        }
+        try {
+          const THREE = await import("three");
+          const oldCanvas = galaxyWrap.querySelector("canvas");
+          if (oldCanvas) oldCanvas.remove();
+
+          const renderer = new THREE.WebGLRenderer({ antialias: !isTouch, alpha: true, powerPreference: "high-performance" });
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          renderer.setPixelRatio(dpr);
+          renderer.setClearColor(0x000000, 0);
+          galaxyWrap.prepend(renderer.domElement);
+
+          const scene = new THREE.Scene();
+          const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 80);
+          camera.position.set(0, 2.2, 10.6);
+          camera.lookAt(0, 0, 0);
+
+          const n = items.length;
+          const pos = new Float32Array(n * 3);
+          const col = new Float32Array(n * 3);
+          const siz = new Float32Array(n);
+          const dayIdxArr = new Float32Array(n);
+          const basePos = new Float32Array(n * 3);
+
+          const c0 = new THREE.Color(0x3a4232);
+          const c1 = new THREE.Color(0x6e8570);
+          const c2 = new THREE.Color(0x7fa8a3);
+          const c3 = new THREE.Color(0xc9d4b8);
+          const c4 = new THREE.Color(0xf0e5c8);
+
+          for (let i = 0; i < n; i++) {
+            const d = items[i];
+            const t = i / Math.max(1, n - 1);
+            const angle = t * Math.PI * 5.6 + (i % 7) * 0.24;
+            const radius = 0.85 + t * 4.45 + ((Math.sin(i * 12.9898) * 0.5 + 0.5) - 0.5) * 0.55;
+            const y = ((i % 7) - 3) * 0.26 + Math.sin(angle * 0.6) * 0.35 + (d.count > 0 ? Math.min(0.85, d.count * 0.08) : 0);
+
+            const x = Math.cos(angle) * radius;
+            const z = Math.sin(angle) * radius * 0.72;
+            const i3 = i * 3;
+            pos[i3] = basePos[i3] = x;
+            pos[i3 + 1] = basePos[i3 + 1] = y;
+            pos[i3 + 2] = basePos[i3 + 2] = z;
+
+            const lvl = Math.max(0, Math.min(4, Number(d.level) || 0));
+            const cc = lvl === 0 ? c0 : lvl === 1 ? c1 : lvl === 2 ? c2 : lvl === 3 ? c3 : c4;
+            col[i3] = cc.r;
+            col[i3 + 1] = cc.g;
+            col[i3 + 2] = cc.b;
+
+            siz[i] = lvl === 0 ? 10 : 18 + lvl * 8 + Math.min(18, d.count * 1.1);
+            dayIdxArr[i] = t;
+          }
+
+          const geom = new THREE.BufferGeometry();
+          geom.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+          geom.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+          geom.setAttribute("aSize", new THREE.BufferAttribute(siz, 1));
+          geom.setAttribute("aT", new THREE.BufferAttribute(dayIdxArr, 1));
+
+          const mat = new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            uniforms: {
+              uTime: { value: 0 },
+              uDpr: { value: dpr },
+              uMinT: { value: 0 },
+              uMouse: { value: new THREE.Vector2(99, 99) }
+            },
+            vertexShader: `
+              attribute vec3 aColor;
+              attribute float aSize;
+              attribute float aT;
+              uniform float uTime;
+              uniform float uDpr;
+              uniform float uMinT;
+              uniform vec2 uMouse;
+              varying vec3 vColor;
+              varying float vAlpha;
+              void main() {
+                vec3 p = position;
+                p.y += sin(uTime * 0.7 + aT * 18.0) * 0.08;
+                vec4 mv = modelViewMatrix * vec4(p, 1.0);
+                vec4 clip = projectionMatrix * mv;
+                vec2 ndc = clip.xy / max(clip.w, 0.001);
+                vec2 d = ndc - uMouse;
+                float dist = length(d);
+                float pull = exp(-dist * dist * 16.0);
+                p.xy += normalize(d + vec2(0.0001)) * (-pull * 0.24);
+                mv = modelViewMatrix * vec4(p, 1.0);
+                float active = step(uMinT, aT);
+                vColor = aColor * (1.0 + pull * 0.75);
+                vAlpha = mix(0.09, 0.96, active);
+                gl_Position = projectionMatrix * mv;
+                gl_PointSize = (aSize * uDpr * mix(0.6, 1.0 + pull * 0.45, active)) / max(-mv.z, 1.0);
+              }
+            `,
+            fragmentShader: `
+              varying vec3 vColor;
+              varying float vAlpha;
+              void main() {
+                vec2 c = gl_PointCoord - vec2(0.5);
+                float r2 = dot(c, c);
+                if (r2 > 0.25) discard;
+                float soft = exp(-13.0 * r2);
+                gl_FragColor = vec4(vColor * soft * vAlpha, soft * vAlpha);
+              }
+            `
+          });
+
+          const points = new THREE.Points(geom, mat);
+          scene.add(points);
+
+          function resize() {
+            const w = galaxyWrap.clientWidth || 640;
+            const h = galaxyWrap.clientHeight || 340;
+            camera.aspect = w / Math.max(1, h);
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h, false);
+          }
+          resize();
+          window.addEventListener("resize", resize);
+
+          const raycaster = new THREE.Raycaster();
+          raycaster.params.Points.threshold = 0.28;
+          const ndc = new THREE.Vector2();
+          let targetRotX = 0;
+          let targetRotY = 0;
+
+          galaxyWrap.addEventListener("pointermove", (e) => {
+            const r = galaxyWrap.getBoundingClientRect();
+            const mx = ((e.clientX - r.left) / r.width) * 2 - 1;
+            const my = -((e.clientY - r.top) / r.height) * 2 + 1;
+            mat.uniforms.uMouse.value.set(mx, my);
+            targetRotY = mx * 0.28;
+            targetRotX = -my * 0.14;
+          });
+
+          galaxyWrap.addEventListener("pointerleave", () => {
+            mat.uniforms.uMouse.value.set(99, 99);
+            targetRotX = 0;
+            targetRotY = 0;
+          });
+
+          galaxyWrap.addEventListener("click", (e) => {
+            const r = galaxyWrap.getBoundingClientRect();
+            ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+            raycaster.setFromCamera(ndc, camera);
+            const hits = raycaster.intersectObject(points);
+            if (hits.length && readoutEl) {
+              const idx = hits[0].index;
+              const d = items[idx];
+              if (d) {
+                readoutEl.textContent = `${d.date} · ${d.count} contribution${d.count === 1 ? "" : "s"}`;
+                obsTick(d.count > 0 ? 780 : 420, 0.04);
+              }
+            }
+          });
+
+          galaxyController = {
+            setMonths(m) {
+              const frac = Math.max(0, 1 - m / 12);
+              mat.uniforms.uMinT.value = frac;
+            }
+          };
+          if (timelineInput) galaxyController.setMonths(Number(timelineInput.value));
+
+          const tStart = performance.now();
+          function loop(now) {
+            if (!galaxyWrap.isConnected) return;
+            const t = (now - tStart) / 1000;
+            mat.uniforms.uTime.value = t;
+            points.rotation.y += (t * 0.045 + targetRotY - points.rotation.y) * 0.04;
+            points.rotation.x += (targetRotX - points.rotation.x) * 0.05;
+            renderer.render(scene, camera);
+            requestAnimationFrame(loop);
+          }
+          requestAnimationFrame(loop);
+        } catch (err) {
+          console.warn("Galaxy fallback to heatmap:", err);
+          setView("heatmap");
+        }
+      }
+
+      if (timelineInput && timelineLbl) {
+        timelineInput.addEventListener("input", () => {
+          const m = Number(timelineInput.value);
+          state.galaxyMonths = m;
+          timelineLbl.textContent = m >= 12 ? "All Year" : `Last ${m}M`;
+          if (galaxyController) galaxyController.setMonths(m);
+        });
+      }
+
+      // 3. Interactive Orbital Language DNA
+      function renderLanguageDNA(langEntries) {
+        if (!dnaSvg || !dnaPills) return;
+        dnaSvg.innerHTML = "";
+        dnaPills.innerHTML = "";
+        const total = langEntries.reduce((s, [, b]) => s + b, 0);
+        if (!total) {
+          if (dnaVal) dnaVal.textContent = "0";
+          if (dnaLbl) dnaLbl.textContent = "No data";
+          return;
+        }
+
+        const top = langEntries.slice(0, 6);
+        const cx = 130, cy = 130;
+        const NS = "http://www.w3.org/2000/svg";
+
+        if (dnaVal) dnaVal.textContent = String(top.length);
+        if (dnaLbl) dnaLbl.textContent = "Languages";
+        if (dnaBytes) dnaBytes.textContent = `${fmtBytes(total)} indexed`;
+
+        top.forEach(([lang, bytes], idx) => {
+          const pct = (bytes / total) * 100;
+          const r = 108 - idx * 13;
+          const circ = 2 * Math.PI * r;
+          const dash = Math.max(8, (pct / 100) * circ);
+          const color = langColors[lang] || langColors.Other;
+
+          // Faint orbital track
+          const track = document.createElementNS(NS, "circle");
+          track.setAttribute("cx", cx);
+          track.setAttribute("cy", cy);
+          track.setAttribute("r", r);
+          track.setAttribute("fill", "none");
+          track.setAttribute("stroke", "rgba(201,212,184,0.09)");
+          track.setAttribute("stroke-width", "6");
+          dnaSvg.appendChild(track);
+
+          // Active language arc
+          const arc = document.createElementNS(NS, "circle");
+          arc.setAttribute("cx", cx);
+          arc.setAttribute("cy", cy);
+          arc.setAttribute("r", r);
+          arc.setAttribute("class", "obs-dna-arc");
+          arc.setAttribute("stroke", color);
+          arc.setAttribute("stroke-width", "7");
+          arc.setAttribute("stroke-dasharray", `${dash.toFixed(1)} ${circ.toFixed(1)}`);
+          arc.setAttribute("transform", `rotate(${-90 + idx * 18} ${cx} ${cy})`);
+          arc.dataset.lang = lang;
+
+          arc.addEventListener("pointerenter", () => {
+            if (dnaVal) dnaVal.textContent = `${pct.toFixed(1)}%`;
+            if (dnaLbl) dnaLbl.textContent = lang;
+            if (dnaBytes) dnaBytes.textContent = fmtBytes(bytes);
+          });
+          arc.addEventListener("click", () => toggleLangFilter(lang));
+          dnaSvg.appendChild(arc);
+
+          // Pill selector
+          const pill = document.createElement("button");
+          pill.type = "button";
+          pill.className = "obs-pill";
+          pill.dataset.lang = lang;
+          pill.innerHTML = `<span class="gh-dot" style="background:${color};display:inline-block;margin-right:6px;"></span>${lang} ${pct.toFixed(0)}%`;
+          pill.addEventListener("click", () => toggleLangFilter(lang));
+          dnaPills.appendChild(pill);
+        });
+      }
+
+      function toggleLangFilter(lang) {
+        state.activeLang = state.activeLang === lang ? null : lang;
+        obsTick(state.activeLang ? 740 : 500, 0.035);
+
+        document.querySelectorAll(".obs-dna-arc").forEach((el) => {
+          const hit = !state.activeLang || el.dataset.lang === state.activeLang;
+          el.classList.toggle("is-selected", Boolean(state.activeLang && el.dataset.lang === state.activeLang));
+          el.classList.toggle("is-dim", !hit);
+        });
+        document.querySelectorAll("#obs-dna-pills .obs-pill").forEach((el) => {
+          el.classList.toggle("is-on", el.dataset.lang === state.activeLang);
+        });
+        document.querySelectorAll(".obs-repo-card").forEach((card) => {
+          const cardLang = card.dataset.lang || "";
+          const show = !state.activeLang || cardLang.toLowerCase() === state.activeLang.toLowerCase();
+          card.classList.toggle("is-filtered-out", !show);
+        });
+        if (repoFilterLbl) {
+          repoFilterLbl.textContent = state.activeLang
+            ? `Filtered by ${state.activeLang}`
+            : `Showing all ${state.repos.length} public repositories`;
+        }
+      }
+
+      if (langResetBtn) {
+        langResetBtn.addEventListener("click", () => {
+          state.activeLang = null;
+          toggleLangFilter(null);
+        });
+      }
+
+      // 5. Interactive Technology Constellation
+      function renderConstellation(repos) {
+        if (!constSvg) return;
+        constSvg.innerHTML = "";
+        const NS = "http://www.w3.org/2000/svg";
+
+        // Pick top notable repos (preferring flagship names if present)
+        const priority = ["aurorahr", "cybernexus", "groute", "medmate", "webgl-portfolio"];
+        const sorted = [...repos].sort((a, b) => {
+          const ia = priority.findIndex((p) => a.name.toLowerCase().includes(p));
+          const ib = priority.findIndex((p) => b.name.toLowerCase().includes(p));
+          if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+          return (b.stargazers_count || 0) - (a.stargazers_count || 0);
+        });
+        const shownRepos = sorted.slice(0, 6);
+
+        const techSet = new Map();
+        const links = [];
+        shownRepos.forEach((r) => {
+          const tags = new Set();
+          if (r.language) tags.add(r.language);
+          if (Array.isArray(r.topics)) r.topics.slice(0, 2).forEach((t) => tags.add(t));
+          const nm = r.name.toLowerCase();
+          if (nm.includes("aurora")) { tags.add("AI"); tags.add("HR Tech"); }
+          if (nm.includes("cyber")) { tags.add("Security"); tags.add("AI"); }
+          if (nm.includes("groute")) { tags.add("Geospatial"); tags.add("Python"); }
+          if (nm.includes("medmate")) { tags.add("Healthcare"); }
+          if (nm.includes("webgl")) { tags.add("Three.js"); tags.add("WebGL"); }
+          if (!tags.size) tags.add("Open Source");
+          tags.forEach((t) => {
+            techSet.set(t, (techSet.get(t) || 0) + 1);
+            links.push({ repo: r.name, tech: t });
+          });
+        });
+
+        const techs = Array.from(techSet.keys()).slice(0, 8);
+        const repoNodes = shownRepos.map((r, i) => ({
+          id: `r:${r.name}`,
+          type: "repo",
+          label: r.name.length > 16 ? r.name.slice(0, 15) + "…" : r.name,
+          full: r,
+          x: 118,
+          y: 44 + (i / Math.max(1, shownRepos.length - 1)) * 224
+        }));
+        const techNodes = techs.map((t, i) => ({
+          id: `t:${t}`,
+          type: "tech",
+          label: t,
+          x: 432,
+          y: 36 + (i / Math.max(1, techs.length - 1)) * 238
+        }));
+
+        const allNodes = [...repoNodes, ...techNodes];
+        const byId = new Map(allNodes.map((n) => [n.id, n]));
+
+        const edgeEls = [];
+        links.forEach(({ repo, tech }) => {
+          const a = byId.get(`r:${repo}`);
+          const b = byId.get(`t:${tech}`);
+          if (!a || !b) return;
+          const line = document.createElementNS(NS, "line");
+          line.setAttribute("x1", a.x);
+          line.setAttribute("y1", a.y);
+          line.setAttribute("x2", b.x);
+          line.setAttribute("y2", b.y);
+          line.setAttribute("class", "obs-edge");
+          line.dataset.r = a.id;
+          line.dataset.t = b.id;
+          constSvg.appendChild(line);
+          edgeEls.push(line);
+        });
+
+        const nodeEls = [];
+        function focusNode(node) {
+          obsTick(node ? 700 : 480, 0.03);
+          if (!node) {
+            edgeEls.forEach((e) => e.classList.remove("is-lit", "is-dim"));
+            nodeEls.forEach((n) => n.classList.remove("is-dim"));
+            if (nodeDetail) nodeDetail.innerHTML = "<span>Click any technology or project node to trace connections.</span>";
+            return;
+          }
+          const connected = new Set([node.id]);
+          edgeEls.forEach((e) => {
+            const match = e.dataset.r === node.id || e.dataset.t === node.id;
+            e.classList.toggle("is-lit", match);
+            e.classList.toggle("is-dim", !match);
+            if (match) {
+              connected.add(e.dataset.r);
+              connected.add(e.dataset.t);
+            }
+          });
+          nodeEls.forEach((el) => {
+            el.classList.toggle("is-dim", !connected.has(el.dataset.id));
+          });
+          if (nodeDetail) {
+            if (node.type === "repo") {
+              const r = node.full;
+              const demo = r.homepage ? ` · <a href="${r.homepage}" target="_blank" rel="noopener noreferrer" style="color:var(--color-tech);">Live Demo →</a>` : "";
+              nodeDetail.innerHTML = `<span><strong style="color:var(--color-paper);">${r.name}</strong> — ${r.description || "GitHub repository"} (${r.stargazers_count || 0}★)</span><span><a href="${r.html_url}" target="_blank" rel="noopener noreferrer" style="color:var(--color-paper);">GitHub →</a>${demo}</span>`;
+            } else {
+              const count = connected.size - 1;
+              nodeDetail.innerHTML = `<span><strong style="color:var(--color-tech);">${node.label}</strong> powers ${count} connected repositor${count === 1 ? "y" : "ies"} in this constellation.</span>`;
+            }
+          }
+        }
+
+        allNodes.forEach((n) => {
+          const g = document.createElementNS(NS, "g");
+          g.setAttribute("class", "obs-node");
+          g.dataset.id = n.id;
+          const dot = document.createElementNS(NS, "circle");
+          dot.setAttribute("cx", n.x);
+          dot.setAttribute("cy", n.y);
+          dot.setAttribute("r", n.type === "repo" ? 6.5 : 5.5);
+          dot.setAttribute("fill", n.type === "repo" ? "#f0e5c8" : "#7fa8a3");
+          dot.setAttribute("stroke", "rgba(15,17,13,0.9)");
+          dot.setAttribute("stroke-width", "1.5");
+          const txt = document.createElementNS(NS, "text");
+          txt.setAttribute("x", n.type === "repo" ? n.x + 12 : n.x - 12);
+          txt.setAttribute("y", n.y + 4);
+          txt.setAttribute("text-anchor", n.type === "repo" ? "start" : "end");
+          txt.textContent = n.label;
+          g.appendChild(dot);
+          g.appendChild(txt);
+          g.addEventListener("click", () => focusNode(n));
+          constSvg.appendChild(g);
+          nodeEls.push(g);
+        });
+
+        if (constResetBtn) constResetBtn.onclick = () => focusNode(null);
+      }
+
+      // 2. Premium 3D Glassmorphism Repository Cards
+      function renderRepoCards(repos) {
+        if (!repoGrid) return;
+        repoGrid.innerHTML = "";
+        if (!repos.length) {
+          repoGrid.innerHTML = '<div class="obs-repo-card"><p class="obs-repo-desc">No public repositories returned.</p></div>';
+          return;
+        }
+        if (repoFilterLbl) repoFilterLbl.textContent = `Showing all ${repos.length} public repositories`;
+
+        repos.forEach((r) => {
+          const lang = r.language || "Other";
+          const color = langColors[lang] || langColors.Other;
+          const pushed = (r.pushed_at || r.updated_at || "").slice(0, 10);
+          const tags = Array.isArray(r.topics) ? r.topics.slice(0, 3) : [];
+
+          const card = document.createElement("article");
+          card.className = "obs-repo-card";
+          card.dataset.lang = lang;
+
+          const tagsHtml = tags.length
+            ? `<div class="obs-repo-tags">${tags.map((t) => `<span class="obs-tag">${t}</span>`).join("")}</div>`
+            : "";
+          const demoHtml = r.homepage
+            ? `<a href="${r.homepage}" target="_blank" rel="noopener noreferrer">Demo →</a>`
+            : "";
+
+          card.innerHTML = `
+            <div>
+              <div class="obs-repo-top">
+                <span><span class="gh-dot" style="background:${color};display:inline-block;margin-right:6px;"></span>${lang}</span>
+                <span>${pushed}</span>
+              </div>
+              <h3 class="obs-repo-title">${r.name}</h3>
+              <p class="obs-repo-desc">${r.description || "Open-source project hosted on GitHub."}</p>
+              ${tagsHtml}
+            </div>
+            <div class="obs-repo-foot">
+              <span>${r.stargazers_count || 0} ★ · ${r.forks_count || 0} forks</span>
+              <span class="obs-repo-links">
+                ${demoHtml}
+                <a href="${r.html_url}" target="_blank" rel="noopener noreferrer">Repo →</a>
+              </span>
+            </div>
+          `;
+
+          if (!reduced && !isTouch) {
+            card.addEventListener("pointermove", (e) => {
+              const rect = card.getBoundingClientRect();
+              const px = (e.clientX - rect.left) / rect.width;
+              const py = (e.clientY - rect.top) / rect.height;
+              const rx = (0.5 - py) * 9;
+              const ry = (px - 0.5) * 11;
+              card.style.setProperty("--mx", `${px * 100}%`);
+              card.style.setProperty("--my", `${py * 100}%`);
+              card.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(6px)`;
+            });
+            card.addEventListener("pointerleave", () => {
+              card.style.transform = "";
+            });
+          }
+          repoGrid.appendChild(card);
+        });
+      }
+
+      // Developer Mode Events Fetch
+      async function loadPublicEvents() {
+        if (!commitsEl) return;
+        try {
+          const res = await fetch(`https://api.github.com/users/${USER}/events/public?per_page=15`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const events = await res.json();
+          state.events = events;
+          commitsEl.innerHTML = "";
+          const pushes = events.filter((e) => e.type === "PushEvent" && e.payload?.commits?.length).slice(0, 6);
+          if (!pushes.length) {
+            commitsEl.innerHTML = '<div class="obs-commit-row"><span class="obs-commit-msg">No recent public push commits in event window.</span></div>';
+            return;
+          }
+          pushes.forEach((ev) => {
+            const c = ev.payload.commits[ev.payload.commits.length - 1];
+            const repo = (ev.repo?.name || "").replace(`${USER}/`, "");
+            const row = document.createElement("a");
+            row.className = "obs-commit-row";
+            row.href = `https://github.com/${ev.repo?.name || USER}`;
+            row.target = "_blank";
+            row.rel = "noopener noreferrer";
+            row.innerHTML = `<span class="obs-commit-msg">${(c.message || "Update").split("\n")[0]}</span><span class="obs-commit-repo">${repo}</span>`;
+            commitsEl.appendChild(row);
+          });
+        } catch {
+          commitsEl.innerHTML = '<div class="obs-commit-row"><span class="obs-commit-msg">Events temporarily unavailable (API limit).</span></div>';
+        }
+      }
+
+      // 4. Interactive Observatory Developer Terminal
+      const history = [];
+      let histPos = -1;
+      function appendTermLine(text, cls = "") {
+        if (!termLog) return;
+        const div = document.createElement("div");
+        div.className = `obs-term-line ${cls}`;
+        div.textContent = text;
+        termLog.appendChild(div);
+        termLog.scrollTop = termLog.scrollHeight;
+      }
+
+      function initTerm() {
+        if (!termLog) return;
+        termLog.innerHTML = "";
+        appendTermLine("OBSERVATORY TERMINAL v2.0 // bidishaa07", "is-accent");
+        appendTermLine('Type "help" for commands: repos, languages, featured, stats, clear.');
+      }
+      initTerm();
+
+      function runObsCommand(raw) {
+        const cmd = raw.trim().toLowerCase();
+        if (!cmd) return;
+        history.push(cmd);
+        histPos = history.length;
+        appendTermLine(`obs@bidishaa07:~$ ${raw}`, "is-cmd");
+        obsTick(680, 0.025);
+
+        switch (cmd) {
+          case "help":
+            appendTermLine("Available commands:");
+            appendTermLine("  help       — List available commands");
+            appendTermLine("  repos      — Display public repositories");
+            appendTermLine("  languages  — Show programming language breakdown");
+            appendTermLine("  featured   — Highlight flagship projects");
+            appendTermLine("  stats      — Show live GitHub statistics");
+            appendTermLine("  clear      — Clear terminal output");
+            break;
+          case "repos":
+            if (!state.repos.length) { appendTermLine("Still syncing repositories…"); break; }
+            state.repos.slice(0, 12).forEach((r) => {
+              appendTermLine(`• ${r.name} [${r.language || "Other"}] ${r.stargazers_count || 0}★ — ${(r.pushed_at || "").slice(0, 10)}`);
+            });
+            break;
+          case "languages": {
+            const total = state.langBytes.reduce((s, [, b]) => s + b, 0) || 1;
+            state.langBytes.forEach(([l, b]) => {
+              appendTermLine(`• ${l.padEnd(18)} ${((b / total) * 100).toFixed(1).padStart(5)}%  (${fmtBytes(b)})`);
+            });
+            break;
+          }
+          case "featured": {
+            const feat = state.repos.filter((r) => /aurora|cyber|groute|medmate|webgl/i.test(r.name));
+            if (!feat.length) { appendTermLine("No matching featured repos loaded yet."); break; }
+            feat.forEach((r) => appendTermLine(`★ ${r.name}: ${r.description || r.html_url}`, "is-accent"));
+            break;
+          }
+          case "stats":
+            appendTermLine(`Public Repos : ${state.user?.public_repos ?? state.repos.length}`);
+            appendTermLine(`Stars Earned : ${state.repos.reduce((s, r) => s + (r.stargazers_count || 0), 0)}`);
+            appendTermLine(`Contributions: ${state.totalContribs} (last 12 months)`);
+            appendTermLine(`Followers    : ${state.user?.followers ?? "—"}`);
+            appendTermLine(`Last Sync    : ${state.syncedAt ? fmtSync(state.syncedAt) : "—"}`);
+            break;
+          case "clear":
+            initTerm();
+            break;
+          default:
+            appendTermLine(`Unknown command "${cmd}". Type "help" for available commands.`);
+        }
+      }
+
+      if (termForm && termInput) {
+        termForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const v = termInput.value;
+          termInput.value = "";
+          runObsCommand(v);
+        });
+        termInput.addEventListener("keydown", (e) => {
+          if (e.key === "ArrowUp" && history.length) {
+            histPos = Math.max(0, histPos - 1);
+            termInput.value = history[histPos] || "";
+            e.preventDefault();
+          } else if (e.key === "ArrowDown" && history.length) {
+            histPos = Math.min(history.length, histPos + 1);
+            termInput.value = history[histPos] || "";
+            e.preventDefault();
+          }
+        });
+      }
+
+      function applyAllData(data) {
+        state.user = data.user;
+        state.repos = data.repos || [];
+        state.langBytes = data.langBytes || [];
+        state.contributions = data.contributions || [];
+        state.totalContribs = data.totalContribs || 0;
+        state.syncedAt = data.syncedAt || Date.now();
+        state.rateRemaining = data.rateRemaining ?? null;
+
+        if (syncEl) syncEl.textContent = fmtSync(state.syncedAt);
+        const stars = state.repos.reduce((s, r) => s + (r.stargazers_count || 0), 0);
+        const distinctLangs = state.langBytes.filter(([l]) => l !== "Other").length || state.langBytes.length;
+
+        animateCount(kpiRepos, state.user?.public_repos ?? state.repos.length);
+        animateCount(kpiStars, stars);
+        animateCount(kpiLangs, distinctLangs);
+        animateCount(kpiContribs, state.totalContribs);
+        if (kpiSiteNote) {
+          const hp = state.repos.find((r) => r.homepage && r.homepage.trim());
+          kpiSiteNote.textContent = hp ? hp.homepage.replace(/^https?:\/\//, "").replace(/\/$/, "") : "LIVE";
+        }
+
+        if (devFollow) devFollow.textContent = `${state.user?.followers ?? "—"} / ${state.user?.following ?? "—"}`;
+        if (devGists) devGists.textContent = String(state.user?.public_gists ?? "—");
+        if (devCreated) devCreated.textContent = (state.user?.created_at || "—").slice(0, 10);
+        if (devRate) devRate.textContent = state.rateRemaining !== null ? `${state.rateRemaining} req left` : "Cached / Live";
+
+        if (totalEl) totalEl.textContent = `${state.totalContribs.toLocaleString()} contributions in the last year`;
+        renderHeatmap(state.contributions);
+        initGalaxy(state.contributions);
+        renderLanguageDNA(state.langBytes);
+        renderConstellation(state.repos);
+        renderRepoCards(state.repos);
+      }
+
+      async function fetchLive(force = false) {
+        if (!force) {
+          const cached = readCache();
+          if (cached) {
+            applyAllData(cached);
+            return;
+          }
+        }
+        if (refreshBtn) refreshBtn.classList.add("is-spin");
+        if (syncEl) syncEl.textContent = "SYNCING GITHUB API…";
+
+        try {
+          const [userRes, reposRes, contribRes] = await Promise.all([
+            fetch(`https://api.github.com/users/${USER}`),
+            fetch(`https://api.github.com/users/${USER}/repos?sort=pushed&per_page=30`),
+            fetch(`https://github-contributions-api.jogruber.de/v4/${USER}?y=last`)
+          ]);
+
+          const rateRemaining = reposRes.headers.get("X-RateLimit-Remaining");
+          const user = userRes.ok ? await userRes.json() : null;
+          const repos = reposRes.ok ? await reposRes.json() : [];
+          const contribData = contribRes.ok ? await contribRes.json() : null;
+
+          // Aggregate real language bytes from top 8 repos (respecting rate limits)
+          const langMap = new Map();
+          if (Array.isArray(repos) && repos.length) {
+            const langResults = await Promise.allSettled(
+              repos.slice(0, 8).map((r) => fetch(r.languages_url).then((x) => (x.ok ? x.json() : null)))
+            );
+            let gotAnyBytes = false;
+            langResults.forEach((res) => {
+              if (res.status === "fulfilled" && res.value) {
+                Object.entries(res.value).forEach(([lang, bytes]) => {
+                  gotAnyBytes = true;
+                  langMap.set(lang, (langMap.get(lang) || 0) + bytes);
+                });
+              }
+            });
+            if (!gotAnyBytes) {
+              repos.forEach((r) => {
+                const l = r.language || "Other";
+                langMap.set(l, (langMap.get(l) || 0) + Math.max(1024, (r.size || 1) * 1024));
+              });
+            }
+          }
+
+          const payload = {
+            user,
+            repos: Array.isArray(repos) ? repos : [],
+            langBytes: Array.from(langMap.entries()).sort((a, b) => b[1] - a[1]),
+            contributions: Array.isArray(contribData?.contributions) ? contribData.contributions : [],
+            totalContribs: contribData?.total?.lastYear ?? 0,
+            syncedAt: Date.now(),
+            rateRemaining: rateRemaining !== null ? Number(rateRemaining) : null
+          };
+
+          writeCache(payload);
+          applyAllData(payload);
+        } catch (err) {
+          if (syncEl) syncEl.textContent = "OFFLINE / RATE LIMITED · github.com/bidishaa07";
+          if (totalEl) totalEl.textContent = "View @bidishaa07 contributions on GitHub";
+        } finally {
+          if (refreshBtn) refreshBtn.classList.remove("is-spin");
+        }
+      }
+
+      if (refreshBtn) {
+        refreshBtn.addEventListener("click", () => {
+          obsTick(820, 0.03);
+          fetchLive(true);
+        });
+      }
+
+      fetchLive(false);
     })();
 
     // Interactive Communication Terminal + Contact Form
