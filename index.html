@@ -3690,9 +3690,9 @@
       const centerX = (minX + maxX) * 0.5;
       const centerY = (minY + maxY) * 0.5;
 
-      // World-space framing: full upper-body portrait from top of hair down to elbow level
-      const WORLD_H = 4.25;
-      const WORLD_CENTER_Y = -0.18;
+      // World-space framing: exact matched head-to-chest cutout centered cleanly
+      const WORLD_H = 3.25;
+      const WORLD_CENTER_Y = -0.10;
       const scale = WORLD_H / subH;
       const fullW = w * scale;
       const fullH = h * scale;
@@ -3701,7 +3701,7 @@
 
       // Approximate face center in UV (y=0 bottom, y=1 top)
       const faceCx = 0.44;
-      const faceCy = 0.51;
+      const faceCy = 0.57;
 
       // Build weighted CDF of opaque pixels for crisp feature importance sampling
       const weights = new Float32Array(w * h);
