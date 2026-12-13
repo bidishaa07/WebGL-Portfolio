@@ -4311,6 +4311,8 @@
       dustPoints.frustumCulled = false;
       scene.add(dustPoints);
 
+      let baseCamDist = 0;
+
       function resize() {
         const w = heroEl.clientWidth || window.innerWidth;
         const h = heroEl.clientHeight || window.innerHeight;
@@ -4365,7 +4367,6 @@
       const headState = new THREE.Vector2(0, 0);
       const headTarget = new THREE.Vector2(0, 0);
       const camParallax = new THREE.Vector2(0, 0);
-      let baseCamDist = camera.position.z;
 
       let pointerActive = false;
       let lastTouchTime = -Infinity;
