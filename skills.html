@@ -4203,7 +4203,7 @@
       if (!gallerySection || !audio || !btn || !label) return;
 
       const TARGET_VOL = 0.13;
-      let userPaused = false;
+      let userPaused = true;
       let inSection = false;
       let fadeRaf = null;
 
@@ -4263,12 +4263,7 @@
         io.observe(gallerySection);
       }
 
-      // If browser blocked autoplay before first gesture, start on next click while in section
-      window.addEventListener("pointerdown", () => {
-        if (inSection && !userPaused && audio.paused) {
-          tryStart();
-        }
-      });
+      // Only play when the user explicitly clicks the gallery soundtrack button
 
       btn.addEventListener("click", () => {
         if (audio.paused) {
@@ -4295,8 +4290,8 @@
 
       const BASE_VOL = 0.05;
       const SKILLS_VOL = 0.012;
-      let userPaused = false;
-      let wantPlaying = true;
+      let userPaused = true;
+      let wantPlaying = false;
       let inSkills = false;
       let inGallery = false;
       let fadeRaf = null;
@@ -4363,17 +4358,8 @@
         }
       }
 
-      // Attempt immediate autoplay on load; if browser blocks until gesture, unlock on first interaction
-      syncPlayback();
-
-      function unlockStart(e) {
-        if (e && e.target && e.target.closest && e.target.closest("#site-music-btn")) return;
-        if (!userPaused && !inGallery && siteAudio.paused) {
-          syncPlayback();
-        }
-      }
-      window.addEventListener("pointerdown", unlockStart);
-      window.addEventListener("keydown", unlockStart);
+      // Only play when the user explicitly clicks the music button
+      updateUI(false);
 
       if (skillsSection) {
         skillsSection.addEventListener("pointerenter", () => {
