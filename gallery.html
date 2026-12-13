@@ -2677,6 +2677,7 @@
   <canvas id="dust-bg" aria-hidden="true"></canvas>
 
   <main class="content-wrap subpage-main">
+    <div class="gallery-pin-track" id="gallery-pin-track">
       <section id="gallery" class="glass-section">
         <div class="section-head">
           <h2 class="section-title">Experience Gallery</h2>
@@ -2700,6 +2701,7 @@
           <span>Scroll inside gallery or drag · Click any frame to expand</span>
         </div>
       </section>
+    </div>
 
     <section id="contact" class="glass-section">
       <div class="section-head">
@@ -2832,7 +2834,7 @@
     (function () {
       const canvas = document.getElementById("page-matrix");
       const heroEl = document.querySelector(".hero");
-      if (!canvas || !heroEl) return;
+      if (!canvas) return;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
@@ -2871,7 +2873,7 @@
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
 
-        const heroBottom = heroEl.getBoundingClientRect().bottom;
+        const heroBottom = heroEl ? heroEl.getBoundingClientRect().bottom : 0;
         ctx.clearRect(0, 0, w, h);
 
         if (heroBottom < h) {

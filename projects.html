@@ -2941,7 +2941,7 @@
     (function () {
       const canvas = document.getElementById("page-matrix");
       const heroEl = document.querySelector(".hero");
-      if (!canvas || !heroEl) return;
+      if (!canvas) return;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
@@ -2980,7 +2980,7 @@
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
 
-        const heroBottom = heroEl.getBoundingClientRect().bottom;
+        const heroBottom = heroEl ? heroEl.getBoundingClientRect().bottom : 0;
         ctx.clearRect(0, 0, w, h);
 
         if (heroBottom < h) {
