@@ -3510,16 +3510,16 @@
     const RING_RADIUS_PX = 92;
 
     const PARTICLE_CONFIG = {
-      interactionRadius: 0.76,   // +35% over 0.56 (world-space irregular scatter reach)
-      repulsionStrength: 18.2,   // +35% over 13.5 (stronger sand burst)
-      turbulenceStrength: 4.2,   // +35% over 3.1 (richer organic air turbulence)
+      interactionRadius: 0.90,   // Wider organic scatter & face reveal area
+      repulsionStrength: 18.2,   // Stronger sand burst
+      turbulenceStrength: 4.2,   // Richer organic air turbulence
       springStiffness: 17.5,     // Smooth elastic restoration back to 3D home
       springDamping: 4.1,        // Underdamped -> organic overshoot & settling
       sandGravity: 9.8,          // Downward sand-like cascading gravity
-      zScatter: 0.88,            // +35% over 0.65 (3D depth scatter)
-      revealGain: 351,           // +35% over 260 (more generous photo reveal)
-      parallaxX: 0.52,           // True 3D camera parallax X
-      parallaxY: 0.28            // True 3D camera parallax Y
+      zScatter: 0.88,            // 3D depth scatter
+      revealGain: 405,           // Fuller, clearer face reveal through particle gaps
+      parallaxX: 0.62,           // Deeper 3D holographic camera parallax X
+      parallaxY: 0.34            // Deeper 3D holographic camera parallax Y
     };
 
     const bodyEl = document.body;
@@ -3834,13 +3834,14 @@
         uRingRadius: { value: 0.45 }
       };
 
-      // 1. Underlying Natural-Color Isolated Photograph (hidden until particles scatter)
+      // 1. Underlying Holographic Muted-Color Isolated Portrait (hidden until particles scatter)
       const photoMaterial = new THREE.ShaderMaterial({
         uniforms: {
           uPhoto: { value: photoTex },
           uRevealMap: { value: revealTex },
           uHead: sharedUniforms.uHead,
-          uAssemble: sharedUniforms.uAssemble
+          uAssemble: sharedUniforms.uAssemble,
+          uTime: sharedUniforms.uTime
         },
         transparent: true,
         depthWrite: false,
@@ -3871,15 +3872,31 @@
           uniform sampler2D uPhoto;
           uniform sampler2D uRevealMap;
           uniform float uAssemble;
+          uniform float uTime;
           varying vec2 vUv;
 
           void main() {
             vec4 photo = texture2D(uPhoto, vUv);
             if (photo.a < 0.04) discard;
             float reveal = texture2D(uRevealMap, vUv).r;
-            float mask = smoothstep(0.05, 0.34, reveal) * smoothstep(0.75, 1.0, uAssemble);
+            float assembleMask = smoothstep(0.75, 1.0, uAssemble);
+            float mask = smoothstep(0.035, 0.29, reveal) * assembleMask;
             if (mask < 0.005) discard;
-            gl_FragColor = vec4(photo.rgb, photo.a * mask);
+
+            // Lower saturation & vibrance while keeping features crisp & distinguishable
+            float luma = dot(photo.rgb, vec3(0.299, 0.587, 0.114));
+            vec3 muted = mix(vec3(luma), photo.rgb, 0.50);
+            muted = clamp((muted - 0.5) * 1.12 + 0.5, 0.0, 1.0);
+
+            // Subtle holographic scanline sheen
+            float scan = 0.94 + 0.06 * sin(vUv.y * 170.0 - uTime * 3.0);
+            vec3 holo = muted * scan;
+
+            // Subtle sage-teal impact rim along the explosion/reveal edge
+            float edgeGlow = smoothstep(0.025, 0.13, reveal) * (1.0 - smoothstep(0.13, 0.34, reveal));
+            holo += vec3(0.557, 0.780, 0.749) * edgeGlow * 0.28;
+
+            gl_FragColor = vec4(holo, photo.a * mask);
           }
         `
       });
@@ -4267,10 +4284,10 @@
           if (assemble > 0.72 && raycaster.ray.intersectPlane(bustPlane, bustHit)) {
             hitActive = true;
           }
-          headTarget.set(0.42 * pointerNdcX, 0.16 * pointerNdcY);
+          headTarget.set(0.54 * pointerNdcX, 0.22 * pointerNdcY);
 
           const lightEase = 1 - Math.exp(-dt * 6);
-          const headEase = 1 - Math.exp(-dt * 3.5);
+          const headEase = 1 - Math.exp(-dt * 3.8);
           sharedUniforms.uLight.value.lerp(lightTarget, lightEase);
           headState.lerp(headTarget, headEase);
 
@@ -4284,8 +4301,8 @@
             2.4
           );
           headTarget.set(
-            0.24 * Math.sin(0.45 * t),
-            0.09 * Math.cos(0.33 * t)
+            0.32 * Math.sin(0.45 * t),
+            0.12 * Math.cos(0.33 * t)
           );
           const orbitEase = 1 - Math.exp(-dt * 1.5);
           sharedUniforms.uLight.value.lerp(lightTarget, orbitEase);
