@@ -4661,6 +4661,31 @@
       });
     })();
 
+
+    // Tactile pop-click SFX on every floating orbital & side capsule click
+    (function () {
+      const caps = document.querySelectorAll(".orbital-capsule, .side-capsule");
+      if (!caps.length) return;
+      caps.forEach((cap, idx) => {
+        cap.addEventListener("click", (e) => {
+          const pitch = 0.96 + (idx % 5) * 0.055;
+          if (window.__uiSfx && typeof window.__uiSfx.pop === "function") {
+            window.__uiSfx.pop(pitch);
+          }
+          const href = cap.getAttribute("href") || "";
+          // On side capsules navigating to another page, allow a brief beat so the pop-click finishes audibly
+          if (
+            cap.classList.contains("side-capsule") &&
+            href &&
+            !href.startsWith("#") &&
+            !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0
+          ) {
+            e.preventDefault();
+            setTimeout(() => { window.location.href = href; }, 145);
+          }
+        });
+      });
+    })();
   </script>
 </body>
 
