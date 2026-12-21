@@ -2842,6 +2842,30 @@
 
       <div class="projects-grid">
         <article class="card">
+          <div>
+            <div class="card-top">
+              <span class="card-tag">Aerospace · Fault Intelligence</span>
+              <span class="card-lang">TypeScript / Python / C++</span>
+            </div>
+            <h3>SkyLink Sentinel</h3>
+            <p>
+              Affordable Satellite Ground Station Reliability &amp; Fault-Intelligence Platform — combining real-time LEO
+              orbit prediction (CelesTrak TLEs + Skyfield SGP4), physics-based weather attenuation modeling
+              (ITU-R P.618-13 + Open-Meteo), and closed-loop hardware monitoring.
+            </p>
+            <div class="stack">
+              <span class="chip">TypeScript</span>
+              <span class="chip">Python</span>
+              <span class="chip">C++</span>
+              <span class="chip">Docker</span>
+            </div>
+          </div>
+          <div class="card-links">
+            <a href="https://github.com/bidishaa07/Skylink-Sentinel" target="_blank" rel="noopener noreferrer">Source Code →</a>
+          </div>
+        </article>
+
+        <article class="card">
           <div class="card-demo" aria-hidden="true">
             <video src="./videos/Caliber_demo_web.mp4" muted loop playsinline preload="metadata"></video>
             <span class="card-demo-badge">Demo Preview</span>
@@ -3898,6 +3922,7 @@
           const card = document.createElement("article");
           card.className = "card";
           const chips = proj.stack.slice(0, 5).map((t) => `<span class="chip">${t}</span>`).join("");
+          const demoLink = proj.homepage ? `<a href="${proj.homepage}" target="_blank" rel="noopener noreferrer">Live Demo →</a>` : "";
           card.innerHTML = `
             <div>
               <div class="card-top">
@@ -3905,11 +3930,11 @@
                 <span class="card-lang">${proj.stack.slice(0, 2).join(" / ")}</span>
               </div>
               <h3>${proj.name}</h3>
-              <p>${proj.description || "Live web application deployed from GitHub."}</p>
+              <p>${proj.description || "Multi-stack project hosted on GitHub."}</p>
               <div class="stack">${chips}</div>
             </div>
             <div class="card-links">
-              <a href="${proj.homepage}" target="_blank" rel="noopener noreferrer">Live Demo →</a>
+              ${demoLink}
               <a href="${proj.html_url}" target="_blank" rel="noopener noreferrer">Source Code →</a>
             </div>
           `;
@@ -3934,8 +3959,6 @@
           if (!Array.isArray(repos)) return;
           const candidates = repos.filter((r) =>
             !r.fork &&
-            r.homepage &&
-            /^https?:\/\//i.test(r.homepage.trim()) &&
             !skipNames.has((r.name || "").toLowerCase())
           );
 
@@ -3952,12 +3975,13 @@
               }
             } catch {}
             const stack = Array.from(techSet);
-            // Valid project rule: must have a live URL AND a recognized tech stack (>= 2 technologies)
-            if (stack.length >= 2) {
+            const hasLiveUrl = Boolean(r.homepage && /^https?:\/\//i.test(r.homepage.trim()));
+            // Auto-sync if it has a live URL + tech stack (>=2) OR a rich multi-stack repo (>=3)
+            if ((hasLiveUrl && stack.length >= 2) || stack.length >= 3) {
               verified.push({
                 name: r.name,
                 description: r.description,
-                homepage: r.homepage.trim(),
+                homepage: hasLiveUrl ? r.homepage.trim() : "",
                 html_url: r.html_url,
                 stack
               });
