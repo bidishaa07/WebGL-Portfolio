@@ -5143,14 +5143,14 @@
           root.add(burstPts);
 
           // ─── Orbiting Repository Nodes & Connected Technology Constellation ───
-          const liveRepos = Array.isArray(state.repos) ? state.repos : [];
-          const priorityNames = ["skylink-sentinel", "caliber", "aurorahr", "cybernexus", "groute", "medmate", "webgl-portfolio"];
+          const skipOrbit = new Set(["bidishaa07", "programminglab", "hrms-pre-aurorahr-."]);
+          const liveRepos = (Array.isArray(state.repos) ? state.repos : [])
+            .filter((r) => !r.fork && !skipOrbit.has((r.name || "").toLowerCase()));
           const rankedRepos = [...liveRepos].sort((a, b) => {
-            const ia = priorityNames.findIndex((p) => a.name.toLowerCase().includes(p));
-            const ib = priorityNames.findIndex((p) => b.name.toLowerCase().includes(p));
-            if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-            return (b.stargazers_count || 0) - (a.stargazers_count || 0);
-          }).slice(0, 6);
+            const ta = Date.parse(a.pushed_at || a.updated_at || 0) || 0;
+            const tb = Date.parse(b.pushed_at || b.updated_at || 0) || 0;
+            return tb - ta;
+          }).slice(0, 7);
 
           const repoMeshes = [];
           const techMeshes = [];
@@ -5795,14 +5795,11 @@
         constSvg.innerHTML = "";
         const NS = "http://www.w3.org/2000/svg";
 
-        // Pick top notable repos (preferring flagship & newest pushed repos)
-        const priority = ["skylink-sentinel", "caliber", "aurorahr", "cybernexus", "groute", "medmate", "webgl-portfolio"];
-        const sorted = [...repos].sort((a, b) => {
-          const ia = priority.findIndex((p) => a.name.toLowerCase().includes(p));
-          const ib = priority.findIndex((p) => b.name.toLowerCase().includes(p));
-          if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-          return (b.stargazers_count || 0) - (a.stargazers_count || 0);
-        });
+        // Automatically prioritize newest valid non-fork projects by live pushed_at recency
+        const skipConst = new Set(["bidishaa07", "programminglab", "hrms-pre-aurorahr-."]);
+        const sorted = [...repos]
+          .filter((r) => !r.fork && !skipConst.has((r.name || "").toLowerCase()))
+          .sort((a, b) => (Date.parse(b.pushed_at || 0) || 0) - (Date.parse(a.pushed_at || 0) || 0));
         const shownRepos = sorted.slice(0, 7);
 
         const techSet = new Map();
