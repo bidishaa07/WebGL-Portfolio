@@ -5144,7 +5144,7 @@
 
           // ─── Orbiting Repository Nodes & Connected Technology Constellation ───
           const liveRepos = Array.isArray(state.repos) ? state.repos : [];
-          const priorityNames = ["caliber", "aurorahr", "cybernexus", "groute", "medmate", "webgl-portfolio"];
+          const priorityNames = ["skylink-sentinel", "caliber", "aurorahr", "cybernexus", "groute", "medmate", "webgl-portfolio"];
           const rankedRepos = [...liveRepos].sort((a, b) => {
             const ia = priorityNames.findIndex((p) => a.name.toLowerCase().includes(p));
             const ib = priorityNames.findIndex((p) => b.name.toLowerCase().includes(p));
@@ -5795,15 +5795,15 @@
         constSvg.innerHTML = "";
         const NS = "http://www.w3.org/2000/svg";
 
-        // Pick top notable repos (preferring flagship names if present)
-        const priority = ["caliber", "aurorahr", "cybernexus", "groute", "medmate", "webgl-portfolio"];
+        // Pick top notable repos (preferring flagship & newest pushed repos)
+        const priority = ["skylink-sentinel", "caliber", "aurorahr", "cybernexus", "groute", "medmate", "webgl-portfolio"];
         const sorted = [...repos].sort((a, b) => {
           const ia = priority.findIndex((p) => a.name.toLowerCase().includes(p));
           const ib = priority.findIndex((p) => b.name.toLowerCase().includes(p));
           if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
           return (b.stargazers_count || 0) - (a.stargazers_count || 0);
         });
-        const shownRepos = sorted.slice(0, 6);
+        const shownRepos = sorted.slice(0, 7);
 
         const techSet = new Map();
         const links = [];
@@ -5812,6 +5812,7 @@
           if (r.language) tags.add(r.language);
           if (Array.isArray(r.topics)) r.topics.slice(0, 2).forEach((t) => tags.add(t));
           const nm = r.name.toLowerCase();
+          if (nm.includes("skylink")) { tags.add("Satellite"); tags.add("Python"); }
           if (nm.includes("caliber")) { tags.add("AI"); tags.add("Industrial"); }
           if (nm.includes("aurora")) { tags.add("AI"); tags.add("HR Tech"); }
           if (nm.includes("cyber")) { tags.add("Security"); tags.add("AI"); }
