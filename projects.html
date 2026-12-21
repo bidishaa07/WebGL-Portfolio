@@ -3921,14 +3921,14 @@
         const raw = localStorage.getItem(CACHE_KEY);
         if (raw) {
           const cached = JSON.parse(raw);
-          if (Date.now() - (cached.ts || 0) < CACHE_TTL && Array.isArray(cached.items)) {
+          if (Array.isArray(cached.items)) {
             renderSyncedProjects(cached.items);
-            return;
           }
         }
       } catch {}
 
-      fetch("https://api.github.com/users/bidishaa07/repos?sort=pushed&per_page=30")
+      const noStore = { cache: "no-store" };
+      fetch("https://api.github.com/users/bidishaa07/repos?sort=pushed&per_page=100", noStore)
         .then((r) => (r.ok ? r.json() : []))
         .then(async (repos) => {
           if (!Array.isArray(repos)) return;
@@ -3945,7 +3945,7 @@
             if (r.language) techSet.add(r.language);
             if (Array.isArray(r.topics)) r.topics.forEach((t) => techSet.add(t));
             try {
-              const lr = await fetch(r.languages_url);
+              const lr = await fetch(r.languages_url, noStore);
               if (lr.ok) {
                 const lmap = await lr.json();
                 Object.keys(lmap).forEach((k) => techSet.add(k));

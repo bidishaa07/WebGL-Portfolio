@@ -5144,7 +5144,7 @@
 
           // ─── Orbiting Repository Nodes & Connected Technology Constellation ───
           const liveRepos = Array.isArray(state.repos) ? state.repos : [];
-          const priorityNames = ["aurorahr", "cybernexus", "groute", "medmate", "webgl-portfolio"];
+          const priorityNames = ["caliber", "aurorahr", "cybernexus", "groute", "medmate", "webgl-portfolio"];
           const rankedRepos = [...liveRepos].sort((a, b) => {
             const ia = priorityNames.findIndex((p) => a.name.toLowerCase().includes(p));
             const ib = priorityNames.findIndex((p) => b.name.toLowerCase().includes(p));
@@ -5796,7 +5796,7 @@
         const NS = "http://www.w3.org/2000/svg";
 
         // Pick top notable repos (preferring flagship names if present)
-        const priority = ["aurorahr", "cybernexus", "groute", "medmate", "webgl-portfolio"];
+        const priority = ["caliber", "aurorahr", "cybernexus", "groute", "medmate", "webgl-portfolio"];
         const sorted = [...repos].sort((a, b) => {
           const ia = priority.findIndex((p) => a.name.toLowerCase().includes(p));
           const ib = priority.findIndex((p) => b.name.toLowerCase().includes(p));
@@ -5812,6 +5812,7 @@
           if (r.language) tags.add(r.language);
           if (Array.isArray(r.topics)) r.topics.slice(0, 2).forEach((t) => tags.add(t));
           const nm = r.name.toLowerCase();
+          if (nm.includes("caliber")) { tags.add("AI"); tags.add("Industrial"); }
           if (nm.includes("aurora")) { tags.add("AI"); tags.add("HR Tech"); }
           if (nm.includes("cyber")) { tags.add("Security"); tags.add("AI"); }
           if (nm.includes("groute")) { tags.add("Geospatial"); tags.add("Python"); }
@@ -6108,6 +6109,7 @@
         });
       }
 
+      let galaxySig = "";
       function applyAllData(data) {
         state.user = data.user;
         state.repos = data.repos || [];
@@ -6133,44 +6135,46 @@
         if (devFollow) devFollow.textContent = `${state.user?.followers ?? "—"} / ${state.user?.following ?? "—"}`;
         if (devGists) devGists.textContent = String(state.user?.public_gists ?? "—");
         if (devCreated) devCreated.textContent = (state.user?.created_at || "—").slice(0, 10);
-        if (devRate) devRate.textContent = state.rateRemaining !== null ? `${state.rateRemaining} req left` : "Cached / Live";
+        if (devRate) devRate.textContent = state.rateRemaining !== null ? `${state.rateRemaining} req left` : "Live";
 
         if (totalEl) totalEl.textContent = `${state.totalContribs.toLocaleString()} contributions in the last year`;
         renderHeatmap(state.contributions);
-        initGalaxy(state.contributions);
+        const newSig = `${state.totalContribs}:${state.repos.map((r) => r.name).slice(0, 6).join(",")}`;
+        if (newSig !== galaxySig || !galaxyWrap?.querySelector("canvas")) {
+          galaxySig = newSig;
+          initGalaxy(state.contributions);
+        }
         renderLanguageDNA(state.langBytes);
         renderConstellation(state.repos);
         renderRepoCards(state.repos);
       }
 
       async function fetchLive(force = false) {
-        if (!force) {
-          const cached = readCache();
-          if (cached) {
-            applyAllData(cached);
-            return;
-          }
+        const cached = readCache();
+        if (cached && !state.repos.length) {
+          applyAllData(cached);
         }
         if (refreshBtn) refreshBtn.classList.add("is-spin");
-        if (syncEl) syncEl.textContent = "SYNCING GITHUB API…";
+        if (syncEl) syncEl.textContent = "SYNCING LIVE GITHUB…";
 
         try {
+          const noStore = { cache: "no-store" };
           const [userRes, reposRes, contribRes] = await Promise.all([
-            fetch(`https://api.github.com/users/${USER}`),
-            fetch(`https://api.github.com/users/${USER}/repos?sort=pushed&per_page=30`),
-            fetch(`https://github-contributions-api.jogruber.de/v4/${USER}?y=last`)
+            fetch(`https://api.github.com/users/${USER}`, noStore),
+            fetch(`https://api.github.com/users/${USER}/repos?sort=pushed&per_page=100`, noStore),
+            fetch(`https://github-contributions-api.jogruber.de/v4/${USER}?y=last`, noStore)
           ]);
 
           const rateRemaining = reposRes.headers.get("X-RateLimit-Remaining");
-          const user = userRes.ok ? await userRes.json() : null;
-          const repos = reposRes.ok ? await reposRes.json() : [];
+          const user = userRes.ok ? await userRes.json() : (cached?.user ?? null);
+          const repos = reposRes.ok ? await reposRes.json() : (cached?.repos ?? []);
           const contribData = contribRes.ok ? await contribRes.json() : null;
 
-          // Aggregate real language bytes from top 8 repos (respecting rate limits)
+          // Aggregate real language bytes across top 10 non-fork repos
           const langMap = new Map();
           if (Array.isArray(repos) && repos.length) {
             const langResults = await Promise.allSettled(
-              repos.slice(0, 8).map((r) => fetch(r.languages_url).then((x) => (x.ok ? x.json() : null)))
+              repos.slice(0, 10).map((r) => fetch(r.languages_url, noStore).then((x) => (x.ok ? x.json() : null)))
             );
             let gotAnyBytes = false;
             langResults.forEach((res) => {
@@ -6192,9 +6196,9 @@
           const payload = {
             user,
             repos: Array.isArray(repos) ? repos : [],
-            langBytes: Array.from(langMap.entries()).sort((a, b) => b[1] - a[1]),
-            contributions: Array.isArray(contribData?.contributions) ? contribData.contributions : [],
-            totalContribs: contribData?.total?.lastYear ?? 0,
+            langBytes: langMap.size ? Array.from(langMap.entries()).sort((a, b) => b[1] - a[1]) : (cached?.langBytes ?? []),
+            contributions: Array.isArray(contribData?.contributions) ? contribData.contributions : (cached?.contributions ?? []),
+            totalContribs: contribData?.total?.lastYear ?? (cached?.totalContribs ?? 0),
             syncedAt: Date.now(),
             rateRemaining: rateRemaining !== null ? Number(rateRemaining) : null
           };
@@ -6202,8 +6206,10 @@
           writeCache(payload);
           applyAllData(payload);
         } catch (err) {
-          if (syncEl) syncEl.textContent = "OFFLINE / RATE LIMITED · github.com/bidishaa07";
-          if (totalEl) totalEl.textContent = "View @bidishaa07 contributions on GitHub";
+          if (cached && !state.repos.length) {
+            applyAllData(cached);
+          }
+          if (syncEl) syncEl.textContent = cached ? `CACHED FALLBACK · ${fmtSync(cached.syncedAt)}` : "OFFLINE · github.com/bidishaa07";
         } finally {
           if (refreshBtn) refreshBtn.classList.remove("is-spin");
         }
