@@ -5531,7 +5531,7 @@
             if (onDone) onDone();
             return;
           }
-          audio.volume = Math.max(0, Math.min(1, audio.volume + diff * 0.08));
+          audio.volume = Math.max(0, Math.min(1, audio.volume + diff * 0.26));
           fadeRaf = requestAnimationFrame(step);
         }
         fadeRaf = requestAnimationFrame(step);
@@ -5619,7 +5619,7 @@
             if (onDone) onDone();
             return;
           }
-          siteAudio.volume = Math.max(0, Math.min(1, siteAudio.volume + diff * 0.09));
+          siteAudio.volume = Math.max(0, Math.min(1, siteAudio.volume + diff * 0.26));
           fadeRaf = requestAnimationFrame(step);
         }
         fadeRaf = requestAnimationFrame(step);
@@ -5697,7 +5697,8 @@
         e.stopPropagation();
       });
 
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
         if (wantPlaying && !siteAudio.paused) {
           userPaused = true;
           syncPlayback();

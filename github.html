@@ -3679,7 +3679,7 @@
           <div class="obs-actions">
             <span class="gh-hud-sync" id="gh-sync">SYNCING GITHUB API…</span>
             <button class="obs-pill" id="obs-refresh-btn" type="button" title="Refresh live GitHub data"><span class="obs-refresh-ico" aria-hidden="true">↻</span> Refresh</button>
-            <button class="obs-pill" id="obs-sfx-btn" type="button" aria-pressed="false" title="Toggle subtle UI sound effects">SFX: Off</button>
+            <button class="obs-pill is-on" id="obs-sfx-btn" type="button" aria-pressed="true" title="Toggle subtle UI sound effects">SFX: On</button>
             <button class="obs-pill" id="dev-mode-btn" type="button" aria-expanded="false" aria-controls="obs-dev-drawer">// DEVELOPER MODE</button>
           </div>
         </div>
@@ -4807,7 +4807,7 @@
         rateRemaining: null,
         activeLang: null,
         galaxyMonths: 12,
-        sfxOn: false,
+        sfxOn: true,
         devMode: false
       };
 
@@ -6586,7 +6586,7 @@
             if (onDone) onDone();
             return;
           }
-          audio.volume = Math.max(0, Math.min(1, audio.volume + diff * 0.08));
+          audio.volume = Math.max(0, Math.min(1, audio.volume + diff * 0.26));
           fadeRaf = requestAnimationFrame(step);
         }
         fadeRaf = requestAnimationFrame(step);
@@ -6674,7 +6674,7 @@
             if (onDone) onDone();
             return;
           }
-          siteAudio.volume = Math.max(0, Math.min(1, siteAudio.volume + diff * 0.09));
+          siteAudio.volume = Math.max(0, Math.min(1, siteAudio.volume + diff * 0.26));
           fadeRaf = requestAnimationFrame(step);
         }
         fadeRaf = requestAnimationFrame(step);
@@ -6752,7 +6752,8 @@
         e.stopPropagation();
       });
 
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
         if (wantPlaying && !siteAudio.paused) {
           userPaused = true;
           syncPlayback();
