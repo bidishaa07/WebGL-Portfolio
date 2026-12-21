@@ -3976,11 +3976,34 @@
             } catch {}
             const stack = Array.from(techSet);
             const hasLiveUrl = Boolean(r.homepage && /^https?:\/\//i.test(r.homepage.trim()));
-            // Auto-sync if it has a live URL + tech stack (>=2) OR a rich multi-stack repo (>=3)
-            if ((hasLiveUrl && stack.length >= 2) || stack.length >= 3) {
+            const totalBytes = await (async () => {
+              try {
+                const lr = await fetch(r.languages_url, noStore);
+                if (lr.ok) {
+                  const lmap = await lr.json();
+                  return Object.values(lmap).reduce((a, b) => a + b, 0);
+                }
+              } catch {}
+              return (r.size || 0) * 1024;
+            })();
+            // Predict valid project: has live URL + >=2 tech OR multi-tech codebase (>=2 languages/topics & meaningful code > 4KB)
+            const isValidProject = (hasLiveUrl && stack.length >= 2) || (stack.length >= 2 && totalBytes > 4096);
+            if (isValidProject) {
+              let desc = (r.description || "").trim();
+              if (!desc) {
+                try {
+                  const branch = r.default_branch || "main";
+                  const rm = await fetch(`https://raw.githubusercontent.com/bidishaa07/${encodeURIComponent(r.name)}/${branch}/README.md`, noStore);
+                  if (rm.ok) {
+                    const txt = await rm.text();
+                    const lines = txt.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#") && !l.startsWith("!") && !l.startsWith("---") && !l.startsWith("[!["));
+                    if (lines.length) desc = lines[0].replace(/[*_`>]/g, "").slice(0, 210);
+                  }
+                } catch {}
+              }
               verified.push({
                 name: r.name,
-                description: r.description,
+                description: desc,
                 homepage: hasLiveUrl ? r.homepage.trim() : "",
                 html_url: r.html_url,
                 stack
