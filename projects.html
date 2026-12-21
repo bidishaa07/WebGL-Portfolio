@@ -2843,6 +2843,35 @@
       <div class="projects-grid">
         <article class="card">
           <div class="card-demo" aria-hidden="true">
+            <video src="./videos/Caliber_demo_web.mp4" muted loop playsinline preload="metadata"></video>
+            <span class="card-demo-badge">Demo Preview</span>
+          </div>
+          <div>
+            <div class="card-top">
+              <span class="card-tag">Industrial AI · Procurement</span>
+              <span class="card-lang">Python / JS / TS</span>
+            </div>
+            <h3>Caliber</h3>
+            <p>
+              AI-powered industrial sourcing platform connecting manufacturers, suppliers, and maintenance teams —
+              streamlining part discovery, compatibility checks, supplier ranking, inventory tracking, quote comparison,
+              and preventive maintenance.
+            </p>
+            <div class="stack">
+              <span class="chip">Python</span>
+              <span class="chip">JavaScript</span>
+              <span class="chip">TypeScript</span>
+              <span class="chip">Docker</span>
+            </div>
+          </div>
+          <div class="card-links">
+            <a href="https://caliber-com.onrender.com/" target="_blank" rel="noopener noreferrer">Live Demo →</a>
+            <a href="https://github.com/bidishaa07/Caliber" target="_blank" rel="noopener noreferrer">Source Code →</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-demo" aria-hidden="true">
             <video src="./videos/AuroraHR_demo_web.mp4" muted loop playsinline preload="metadata"></video>
             <span class="card-demo-badge">Demo Preview</span>
           </div>
@@ -3838,7 +3867,7 @@
       }
     })();
 
-    // Hover-only Project Demo Video Playback
+    // Hover-only Project Demo Video Playback + Automated GitHub Project Sync
     (function () {
       document.querySelectorAll(".card").forEach((card) => {
         const video = card.querySelector(".card-demo video");
@@ -3850,6 +3879,97 @@
           video.pause();
         });
       });
+
+      // Automatically detect & append any valid GitHub project with a live URL + tech stack
+      const projectsGrid = document.querySelector("#projects .projects-grid");
+      if (!projectsGrid) return;
+
+      const CACHE_KEY = "projects_gh_sync_v1";
+      const CACHE_TTL = 10 * 60 * 1000;
+      const skipNames = new Set(["programminglab", "hrms-pre-aurorahr-.", "bidishaa07", "webgl-portfolio"]);
+
+      function renderSyncedProjects(validProjects) {
+        const existingUrls = new Set(
+          Array.from(projectsGrid.querySelectorAll("a[href]")).map((a) => a.getAttribute("href").toLowerCase())
+        );
+        validProjects.forEach((proj) => {
+          if (!proj.html_url || existingUrls.has(proj.html_url.toLowerCase())) return;
+          if (skipNames.has((proj.name || "").toLowerCase())) return;
+          const card = document.createElement("article");
+          card.className = "card";
+          const chips = proj.stack.slice(0, 5).map((t) => `<span class="chip">${t}</span>`).join("");
+          card.innerHTML = `
+            <div>
+              <div class="card-top">
+                <span class="card-tag">GitHub · Auto-Synced</span>
+                <span class="card-lang">${proj.stack.slice(0, 2).join(" / ")}</span>
+              </div>
+              <h3>${proj.name}</h3>
+              <p>${proj.description || "Live web application deployed from GitHub."}</p>
+              <div class="stack">${chips}</div>
+            </div>
+            <div class="card-links">
+              <a href="${proj.homepage}" target="_blank" rel="noopener noreferrer">Live Demo →</a>
+              <a href="${proj.html_url}" target="_blank" rel="noopener noreferrer">Source Code →</a>
+            </div>
+          `;
+          projectsGrid.appendChild(card);
+        });
+      }
+
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (raw) {
+          const cached = JSON.parse(raw);
+          if (Date.now() - (cached.ts || 0) < CACHE_TTL && Array.isArray(cached.items)) {
+            renderSyncedProjects(cached.items);
+            return;
+          }
+        }
+      } catch {}
+
+      fetch("https://api.github.com/users/bidishaa07/repos?sort=pushed&per_page=30")
+        .then((r) => (r.ok ? r.json() : []))
+        .then(async (repos) => {
+          if (!Array.isArray(repos)) return;
+          const candidates = repos.filter((r) =>
+            !r.fork &&
+            r.homepage &&
+            /^https?:\/\//i.test(r.homepage.trim()) &&
+            !skipNames.has((r.name || "").toLowerCase())
+          );
+
+          const verified = [];
+          await Promise.all(candidates.map(async (r) => {
+            const techSet = new Set();
+            if (r.language) techSet.add(r.language);
+            if (Array.isArray(r.topics)) r.topics.forEach((t) => techSet.add(t));
+            try {
+              const lr = await fetch(r.languages_url);
+              if (lr.ok) {
+                const lmap = await lr.json();
+                Object.keys(lmap).forEach((k) => techSet.add(k));
+              }
+            } catch {}
+            const stack = Array.from(techSet);
+            // Valid project rule: must have a live URL AND a recognized tech stack (>= 2 technologies)
+            if (stack.length >= 2) {
+              verified.push({
+                name: r.name,
+                description: r.description,
+                homepage: r.homepage.trim(),
+                html_url: r.html_url,
+                stack
+              });
+            }
+          }));
+
+          try {
+            localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), items: verified }));
+          } catch {}
+          renderSyncedProjects(verified);
+        })
+        .catch(() => {});
     })();
 
     // GitHub Contributions Grid
