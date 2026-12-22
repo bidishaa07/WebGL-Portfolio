@@ -4921,8 +4921,20 @@
           const raw = localStorage.getItem(CACHE_KEY);
           if (!raw) return null;
           const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed.repos) || !parsed.repos.length) return null;
           if (Date.now() - (parsed.syncedAt || 0) > CACHE_TTL_MS) return null;
           return parsed;
+        } catch {
+          return null;
+        }
+      }
+
+      async function loadSnapshot() {
+        try {
+          const res = await fetch("./models/github-snapshot.json", { cache: "no-store" });
+          if (!res.ok) return null;
+          const data = await res.json();
+          return Array.isArray(data?.repos) && data.repos.length ? data : null;
         } catch {
           return null;
         }
@@ -6147,10 +6159,17 @@
         renderRepoCards(state.repos);
       }
 
+      const LIVE_COOLDOWN_MS = 90 * 1000;
+
       async function fetchLive(force = false) {
         const cached = readCache();
-        if (cached && !state.repos.length) {
-          applyAllData(cached);
+        const baseline = cached || (await loadSnapshot());
+        if (baseline && !state.repos.length) {
+          applyAllData(baseline);
+        }
+        if (!force && cached && Date.now() - (cached.syncedAt || 0) < LIVE_COOLDOWN_MS) {
+          if (syncEl) syncEl.textContent = fmtSync(cached.syncedAt);
+          return;
         }
         if (refreshBtn) refreshBtn.classList.add("is-spin");
         if (syncEl) syncEl.textContent = "SYNCING LIVE GITHUB…";
@@ -6164,15 +6183,25 @@
           ]);
 
           const rateRemaining = reposRes.headers.get("X-RateLimit-Remaining");
-          const user = userRes.ok ? await userRes.json() : (cached?.user ?? null);
-          const repos = reposRes.ok ? await reposRes.json() : (cached?.repos ?? []);
+          const rateLimited = !reposRes.ok && (reposRes.status === 403 || reposRes.status === 429);
+          const user = userRes.ok ? await userRes.json() : (baseline?.user ?? null);
+          const liveRepos = reposRes.ok ? await reposRes.json() : null;
+          const repos = Array.isArray(liveRepos) && liveRepos.length ? liveRepos : (baseline?.repos ?? []);
           const contribData = contribRes.ok ? await contribRes.json() : null;
 
-          // Aggregate real language bytes across top 10 non-fork repos
+          // Aggregate real language bytes across top 10 non-fork repos only when live repos updated and quota permits
           const langMap = new Map();
-          if (Array.isArray(repos) && repos.length) {
+          const prevPushByName = new Map((baseline?.repos || []).map((r) => [r.name, r.pushed_at]));
+          const reposChanged = !baseline?.langBytes?.length ||
+            (Array.isArray(liveRepos) && (
+              liveRepos.length !== (baseline?.repos?.length || 0) ||
+              liveRepos.slice(0, 10).some((r) => prevPushByName.get(r.name) !== r.pushed_at)
+            ));
+          const quotaAllows = rateRemaining === null || Number(rateRemaining) > 12;
+
+          if (reposRes.ok && Array.isArray(liveRepos) && liveRepos.length && reposChanged && quotaAllows) {
             const langResults = await Promise.allSettled(
-              repos.slice(0, 10).map((r) => fetch(r.languages_url, noStore).then((x) => (x.ok ? x.json() : null)))
+              liveRepos.slice(0, 10).map((r) => fetch(r.languages_url, noStore).then((x) => (x.ok ? x.json() : null)))
             );
             let gotAnyBytes = false;
             langResults.forEach((res) => {
@@ -6183,8 +6212,8 @@
                 });
               }
             });
-            if (!gotAnyBytes) {
-              repos.forEach((r) => {
+            if (!gotAnyBytes && !baseline?.langBytes?.length) {
+              liveRepos.forEach((r) => {
                 const l = r.language || "Other";
                 langMap.set(l, (langMap.get(l) || 0) + Math.max(1024, (r.size || 1) * 1024));
               });
@@ -6194,20 +6223,25 @@
           const payload = {
             user,
             repos: Array.isArray(repos) ? repos : [],
-            langBytes: langMap.size ? Array.from(langMap.entries()).sort((a, b) => b[1] - a[1]) : (cached?.langBytes ?? []),
-            contributions: Array.isArray(contribData?.contributions) ? contribData.contributions : (cached?.contributions ?? []),
-            totalContribs: contribData?.total?.lastYear ?? (cached?.totalContribs ?? 0),
-            syncedAt: Date.now(),
-            rateRemaining: rateRemaining !== null ? Number(rateRemaining) : null
+            langBytes: langMap.size ? Array.from(langMap.entries()).sort((a, b) => b[1] - a[1]) : (baseline?.langBytes ?? []),
+            contributions: Array.isArray(contribData?.contributions) ? contribData.contributions : (baseline?.contributions ?? []),
+            totalContribs: contribData?.total?.lastYear ?? (baseline?.totalContribs ?? 0),
+            syncedAt: reposRes.ok ? Date.now() : (baseline?.syncedAt || Date.now()),
+            rateRemaining: rateRemaining !== null ? Number(rateRemaining) : (baseline?.rateRemaining ?? null)
           };
 
-          writeCache(payload);
+          if (payload.repos.length) writeCache(payload);
           applyAllData(payload);
-        } catch (err) {
-          if (cached && !state.repos.length) {
-            applyAllData(cached);
+          if (syncEl && rateLimited) {
+            syncEl.textContent = contribData
+              ? "SNAPSHOT + LIVE CONTRIBS · GITHUB API RATE LIMITED"
+              : "SNAPSHOT FALLBACK · GITHUB API RATE LIMITED";
           }
-          if (syncEl) syncEl.textContent = cached ? `CACHED FALLBACK · ${fmtSync(cached.syncedAt)}` : "OFFLINE · github.com/bidishaa07";
+        } catch (err) {
+          if (baseline && !state.repos.length) {
+            applyAllData(baseline);
+          }
+          if (syncEl) syncEl.textContent = baseline ? `SNAPSHOT FALLBACK · ${fmtSync(baseline.syncedAt)}` : "OFFLINE · github.com/bidishaa07";
         } finally {
           if (refreshBtn) refreshBtn.classList.remove("is-spin");
         }
