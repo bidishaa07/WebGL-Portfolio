@@ -1,0 +1,131 @@
+{
+  "syncedAt": 1798026422000,
+  "user": {
+    "login": "bidishaa07",
+    "public_repos": 12,
+    "followers": 3,
+    "following": 4,
+    "public_gists": 0,
+    "created_at": "2025-05-12T00:00:00Z"
+  },
+  "repos": [
+    {
+      "name": "Skylink-Sentinel",
+      "description": "Affordable Satellite Ground Station Reliability & Fault-Intelligence Platform combining real-time LEO orbit prediction, weather attenuation modeling, and closed-loop hardware monitoring.",
+      "homepage": "",
+      "language": "TypeScript",
+      "stargazers_count": 0,
+      "forks_count": 0,
+      "pushed_at": "2026-12-21T12:57:50Z",
+      "html_url": "https://github.com/bidishaa07/Skylink-Sentinel",
+      "languages_url": "https://api.github.com/repos/bidishaa07/Skylink-Sentinel/languages",
+      "topics": ["satellite", "telemetry", "typescript", "python"]
+    },
+    {
+      "name": "WebGL-Portfolio",
+      "description": "Interactive 66,000-dot 3D WebGL portrait portfolio with GITHUB // NEXUS 3D developer universe and Observatory telemetry.",
+      "homepage": "https://webgl-portfolio.bidtz2007.workers.dev/",
+      "language": "HTML",
+      "stargazers_count": 1,
+      "forks_count": 0,
+      "pushed_at": "2026-12-21T12:52:43Z",
+      "html_url": "https://github.com/bidishaa07/WebGL-Portfolio",
+      "languages_url": "https://api.github.com/repos/bidishaa07/WebGL-Portfolio/languages",
+      "topics": ["webgl", "threejs", "portfolio"]
+    },
+    {
+      "name": "Caliber",
+      "description": "Caliber is an AI-powered industrial sourcing platform connecting manufacturers, suppliers, and maintenance teams for part discovery, compatibility checks, supplier ranking, and preventive maintenance.",
+      "homepage": "https://caliber-com.onrender.com/",
+      "language": "Python",
+      "stargazers_count": 0,
+      "forks_count": 0,
+      "pushed_at": "2026-12-21T12:35:21Z",
+      "html_url": "https://github.com/bidishaa07/Caliber",
+      "languages_url": "https://api.github.com/repos/bidishaa07/Caliber/languages",
+      "topics": ["ai", "industrial", "python", "javascript"]
+    },
+    {
+      "name": "daily-tech-radar",
+      "description": "Automated daily technology intelligence radar.",
+      "homepage": "",
+      "language": "Python",
+      "stargazers_count": 1,
+      "forks_count": 0,
+      "pushed_at": "2026-12-21T11:19:43Z",
+      "html_url": "https://github.com/bidishaa07/daily-tech-radar",
+      "languages_url": "https://api.github.com/repos/bidishaa07/daily-tech-radar/languages",
+      "topics": ["python", "automation"]
+    },
+    {
+      "name": "GRoute",
+      "description": "Research and decision-support prototype for Antarctic iceberg movement, sea-ice context, maritime risk assessment, and AI-assisted route recommendations.",
+      "homepage": "https://bidishaa07.github.io/GRoute/",
+      "language": "Python",
+      "stargazers_count": 1,
+      "forks_count": 0,
+      "pushed_at": "2026-12-12T06:24:47Z",
+      "html_url": "https://github.com/bidishaa07/GRoute",
+      "languages_url": "https://api.github.com/repos/bidishaa07/GRoute/languages",
+      "topics": ["geospatial", "python", "react"]
+    },
+    {
+      "name": "MedMate",
+      "description": "Conversational AI healthcare copilot powered by Google Gemini 1.5 Flash with multimodal skin condition image analysis and specialist referrals.",
+      "homepage": "https://bidishaa07.github.io/MedMate/",
+      "language": "JavaScript",
+      "stargazers_count": 1,
+      "forks_count": 0,
+      "pushed_at": "2026-12-12T06:22:03Z",
+      "html_url": "https://github.com/bidishaa07/MedMate",
+      "languages_url": "https://api.github.com/repos/bidishaa07/MedMate/languages",
+      "topics": ["healthcare", "gemini", "javascript"]
+    },
+    {
+      "name": "AuroraHR",
+      "description": "The Autonomous AI Workforce Operating System combining an executive dashboard with ten specialized, tool-using AI agents.",
+      "homepage": "",
+      "language": "Python",
+      "stargazers_count": 1,
+      "forks_count": 0,
+      "pushed_at": "2026-11-30T15:08:49Z",
+      "html_url": "https://github.com/bidishaa07/AuroraHR",
+      "languages_url": "https://api.github.com/repos/bidishaa07/AuroraHR/languages",
+      "topics": ["ai", "hr-tech", "fastapi", "nextjs"]
+    },
+    {
+      "name": "CYBERNEXUS",
+      "description": "Passive, explainable website and message risk analysis combining URL heuristics, domain intelligence, DNS/HTTP/TLS checks, and LLM explanations.",
+      "homepage": "https://cybernexus-web.onrender.com/",
+      "language": "Python",
+      "stargazers_count": 1,
+      "forks_count": 0,
+      "pushed_at": "2026-11-09T04:01:02Z",
+      "html_url": "https://github.com/bidishaa07/CYBERNEXUS",
+      "languages_url": "https://api.github.com/repos/bidishaa07/CYBERNEXUS/languages",
+      "topics": ["security", "ai", "fastapi", "react"]
+    },
+    {
+      "name": "CARPOOLING",
+      "description": "Shared-ride coordination prototype focused on sustainable commuting and route matching.",
+      "homepage": "",
+      "language": "Other",
+      "stargazers_count": 1,
+      "forks_count": 0,
+      "pushed_at": "2026-08-08T11:53:45Z",
+      "html_url": "https://github.com/bidishaa07/CARPOOLING",
+      "languages_url": "https://api.github.com/repos/bidishaa07/CARPOOLING/languages",
+      "topics": []
+    }
+  ],
+  "langBytes": [
+    ["Python", 1520000],
+    ["TypeScript", 695000],
+    ["JavaScript", 615000],
+    ["HTML", 385000],
+    ["CSS", 64000],
+    ["C++", 3996],
+    ["PowerShell", 3963],
+    ["Dockerfile", 1952]
+  ]
+}
