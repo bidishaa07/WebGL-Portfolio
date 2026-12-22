@@ -3942,21 +3942,43 @@
         });
       }
 
+      let cachedTs = 0;
       try {
         const raw = localStorage.getItem(CACHE_KEY);
         if (raw) {
           const cached = JSON.parse(raw);
+          cachedTs = cached.ts || 0;
           if (Array.isArray(cached.items)) {
             renderSyncedProjects(cached.items);
           }
         }
       } catch {}
 
+      const LIVE_COOLDOWN = 2 * 60 * 1000;
+      if (cachedTs && Date.now() - cachedTs < LIVE_COOLDOWN) return;
+
       const noStore = { cache: "no-store" };
-      fetch("https://api.github.com/users/bidishaa07/repos?sort=pushed&per_page=100", noStore)
-        .then((r) => (r.ok ? r.json() : []))
-        .then(async (repos) => {
-          if (!Array.isArray(repos)) return;
+      async function getReposWithFallback() {
+        try {
+          const res = await fetch("https://api.github.com/users/bidishaa07/repos?sort=pushed&per_page=100", noStore);
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data) && data.length) return { repos: data, fromLive: true };
+          }
+        } catch {}
+        try {
+          const snapRes = await fetch("./models/github-snapshot.json", noStore);
+          if (snapRes.ok) {
+            const snap = await snapRes.json();
+            if (Array.isArray(snap?.repos) && snap.repos.length) return { repos: snap.repos, fromLive: false };
+          }
+        } catch {}
+        return { repos: [], fromLive: false };
+      }
+
+      getReposWithFallback()
+        .then(async ({ repos, fromLive }) => {
+          if (!Array.isArray(repos) || !repos.length) return;
           const candidates = repos.filter((r) =>
             !r.fork &&
             !skipNames.has((r.name || "").toLowerCase())
@@ -3967,25 +3989,20 @@
             const techSet = new Set();
             if (r.language) techSet.add(r.language);
             if (Array.isArray(r.topics)) r.topics.forEach((t) => techSet.add(t));
-            try {
-              const lr = await fetch(r.languages_url, noStore);
-              if (lr.ok) {
-                const lmap = await lr.json();
-                Object.keys(lmap).forEach((k) => techSet.add(k));
-              }
-            } catch {}
-            const stack = Array.from(techSet);
-            const hasLiveUrl = Boolean(r.homepage && /^https?:\/\//i.test(r.homepage.trim()));
-            const totalBytes = await (async () => {
+            let totalBytes = (r.size || 0) * 1024;
+            if (fromLive && r.languages_url) {
               try {
                 const lr = await fetch(r.languages_url, noStore);
                 if (lr.ok) {
                   const lmap = await lr.json();
-                  return Object.values(lmap).reduce((a, b) => a + b, 0);
+                  Object.keys(lmap).forEach((k) => techSet.add(k));
+                  const sum = Object.values(lmap).reduce((a, b) => a + b, 0);
+                  if (sum > 0) totalBytes = sum;
                 }
               } catch {}
-              return (r.size || 0) * 1024;
-            })();
+            }
+            const stack = Array.from(techSet);
+            const hasLiveUrl = Boolean(r.homepage && /^https?:\/\//i.test(r.homepage.trim()));
             // Predict valid project: has live URL + >=2 tech OR multi-tech codebase (>=2 languages/topics & meaningful code > 4KB)
             const isValidProject = (hasLiveUrl && stack.length >= 2) || (stack.length >= 2 && totalBytes > 4096);
             if (isValidProject) {
