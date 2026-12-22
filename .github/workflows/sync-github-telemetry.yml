@@ -1,0 +1,118 @@
+name: Sync GitHub Telemetry Snapshot
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch live GitHub telemetry and update snapshot
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_USER: bidishaa07
+        run: |
+          node << 'EOF'
+          const fs = require("fs");
+          const path = require("path");
+
+          const user = process.env.GH_USER;
+          const headers = {
+            Accept: "application/vnd.github+json",
+            Authorization: `Bearer ${process.env.GH_TOKEN}`,
+            "User-Agent": "WebGL-Portfolio-Telemetry-Sync"
+          };
+
+          (async () => {
+            const [uRes, rRes, cRes] = await Promise.all([
+              fetch(`https://api.github.com/users/${user}`, { headers }),
+              fetch(`https://api.github.com/users/${user}/repos?sort=pushed&per_page=100`, { headers }),
+              fetch(`https://github-contributions-api.jogruber.de/v4/${user}?y=last`)
+            ]);
+
+            if (!uRes.ok || !rRes.ok) {
+              throw new Error(`GitHub API failed: user=${uRes.status}, repos=${rRes.status}`);
+            }
+
+            const userData = await uRes.json();
+            const reposData = await rRes.json();
+            const contribData = cRes.ok ? await cRes.json() : null;
+
+            const nonForks = reposData.filter((r) => !r.fork);
+            const langMap = new Map();
+            await Promise.all(
+              nonForks.slice(0, 10).map(async (r) => {
+                const lr = await fetch(r.languages_url, { headers });
+                if (!lr.ok) return;
+                const lmap = await lr.json();
+                for (const [lang, bytes] of Object.entries(lmap)) {
+                  langMap.set(lang, (langMap.get(lang) || 0) + bytes);
+                }
+              })
+            );
+
+            const snapshotPath = path.join(process.cwd(), "models", "github-snapshot.json");
+            let prev = {};
+            try {
+              prev = JSON.parse(fs.readFileSync(snapshotPath, "utf8"));
+            } catch {}
+
+            const payload = {
+              user: {
+                login: userData.login,
+                public_repos: userData.public_repos,
+                followers: userData.followers,
+                following: userData.following,
+                public_gists: userData.public_gists,
+                created_at: userData.created_at
+              },
+              repos: nonForks.map((r) => ({
+                name: r.name,
+                html_url: r.html_url,
+                homepage: r.homepage || "",
+                description: r.description || "",
+                language: r.language,
+                topics: Array.isArray(r.topics) ? r.topics : [],
+                stargazers_count: r.stargazers_count || 0,
+                forks_count: r.forks_count || 0,
+                size: r.size || 0,
+                pushed_at: r.pushed_at,
+                default_branch: r.default_branch || "main",
+                languages_url: r.languages_url,
+                fork: Boolean(r.fork)
+              })),
+              langBytes: Array.from(langMap.entries()).sort((a, b) => b[1] - a[1]),
+              contributions: Array.isArray(contribData?.contributions) ? contribData.contributions : (prev.contributions || []),
+              totalContribs: contribData?.total?.lastYear ?? prev.totalContribs ?? 0,
+              syncedAt: Date.now()
+            };
+
+            fs.mkdirSync(path.dirname(snapshotPath), { recursive: true });
+            fs.writeFileSync(snapshotPath, JSON.stringify(payload, null, 2) + "\n");
+          })();
+          EOF
+
+      - name: Commit updated snapshot if changed
+        run: |
+          if git diff --quiet models/github-snapshot.json; then
+            echo "No telemetry changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add models/github-snapshot.json
+          git commit -m "chore: auto-sync GitHub telemetry snapshot"
+          git push
