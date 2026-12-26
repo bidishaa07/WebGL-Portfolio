@@ -1,0 +1,36 @@
+name: Sync YouTube Telemetry Snapshot
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-youtube:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Sync YouTube snapshot
+        run: node scripts/sync-youtube.js
+
+      - name: Commit updated YouTube snapshot if changed
+        run: |
+          if git diff --quiet models/youtube-snapshot.json; then
+            echo "No YouTube telemetry changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add models/youtube-snapshot.json
+          git commit -m "chore: auto-sync YouTube telemetry snapshot"
+          git push
