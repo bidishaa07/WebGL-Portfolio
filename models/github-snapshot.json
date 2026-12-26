@@ -9,21 +9,6 @@
   },
   "repos": [
     {
-      "name": "daily-tech-radar",
-      "html_url": "https://github.com/bidishaa07/daily-tech-radar",
-      "homepage": "",
-      "description": "An automated daily digest that curates top Hacker News stories, rising GitHub repositories, and latest releases from major developer tools into a searchable Markdown & JSON archive.",
-      "language": "Python",
-      "topics": [],
-      "stargazers_count": 2,
-      "forks_count": 0,
-      "size": 142,
-      "pushed_at": "2026-12-26T02:22:08Z",
-      "default_branch": "main",
-      "languages_url": "https://api.github.com/repos/bidishaa07/daily-tech-radar/languages",
-      "fork": false
-    },
-    {
       "name": "WebGL-Portfolio",
       "html_url": "https://github.com/bidishaa07/WebGL-Portfolio",
       "homepage": "https://webgl-portfolio.bidtz2007.workers.dev/",
@@ -32,10 +17,25 @@
       "topics": [],
       "stargazers_count": 2,
       "forks_count": 0,
-      "size": 155508,
-      "pushed_at": "2026-12-25T22:30:32Z",
+      "size": 155569,
+      "pushed_at": "2026-12-26T12:12:50Z",
       "default_branch": "main",
       "languages_url": "https://api.github.com/repos/bidishaa07/WebGL-Portfolio/languages",
+      "fork": false
+    },
+    {
+      "name": "daily-tech-radar",
+      "html_url": "https://github.com/bidishaa07/daily-tech-radar",
+      "homepage": "",
+      "description": "An automated daily digest that curates top Hacker News stories, rising GitHub repositories, and latest releases from major developer tools into a searchable Markdown & JSON archive.",
+      "language": "Python",
+      "topics": [],
+      "stargazers_count": 2,
+      "forks_count": 0,
+      "size": 147,
+      "pushed_at": "2026-12-26T10:59:42Z",
+      "default_branch": "main",
+      "languages_url": "https://api.github.com/repos/bidishaa07/daily-tech-radar/languages",
       "fork": false
     },
     {
@@ -200,11 +200,11 @@
     ],
     [
       "HTML",
-      1255898
+      1263211
     ],
     [
       "JavaScript",
-      686740
+      691499
     ],
     [
       "CSS",
@@ -2088,10 +2088,10 @@
     },
     {
       "date": "2026-12-26",
-      "count": 5,
-      "level": 1
+      "count": 13,
+      "level": 2
     }
   ],
-  "totalContribs": 417,
-  "syncedAt": 1798260355505
+  "totalContribs": 425,
+  "syncedAt": 1798288281957
 }
