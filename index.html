@@ -3133,7 +3133,7 @@
             <span class="meta-val">
               <a href="https://www.youtube.com/@GenzCartoon-nbr" target="_blank" rel="noopener noreferrer"
                 style="color: var(--color-tech); text-decoration: none;">Genz Cartoon</a>
-              · 23.8K+ views (29 Shorts)
+              <span id="yt-about-live"> · 38.8K+ views (36 Shorts)</span>
             </span>
           </div>
           <div class="meta-row">
@@ -5946,6 +5946,19 @@
           }
         });
       });
+    })();
+    // Sync live YouTube summary into About card
+    (function () {
+      const el = document.getElementById("yt-about-live");
+      if (!el) return;
+      fetch("./models/youtube-snapshot.json", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d && d.totalViewsDisplay && d.videoCount) {
+            el.textContent = ` · ${d.totalViewsDisplay} views (${d.videoCount} Shorts)`;
+          }
+        })
+        .catch(() => {});
     })();
   </script>
 
