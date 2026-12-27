@@ -17,8 +17,8 @@
       "topics": [],
       "stargazers_count": 2,
       "forks_count": 0,
-      "size": 155604,
-      "pushed_at": "2026-12-26T21:15:44Z",
+      "size": 155576,
+      "pushed_at": "2026-12-27T03:42:58Z",
       "default_branch": "main",
       "languages_url": "https://api.github.com/repos/bidishaa07/WebGL-Portfolio/languages",
       "fork": false
@@ -32,8 +32,8 @@
       "topics": [],
       "stargazers_count": 2,
       "forks_count": 0,
-      "size": 154,
-      "pushed_at": "2026-12-26T17:41:42Z",
+      "size": 166,
+      "pushed_at": "2026-12-27T01:31:03Z",
       "default_branch": "main",
       "languages_url": "https://api.github.com/repos/bidishaa07/daily-tech-radar/languages",
       "fork": false
@@ -236,41 +236,6 @@
     ]
   ],
   "contributions": [
-    {
-      "date": "2025-12-21",
-      "count": 0,
-      "level": 0
-    },
-    {
-      "date": "2025-12-22",
-      "count": 0,
-      "level": 0
-    },
-    {
-      "date": "2025-12-23",
-      "count": 0,
-      "level": 0
-    },
-    {
-      "date": "2025-12-24",
-      "count": 0,
-      "level": 0
-    },
-    {
-      "date": "2025-12-25",
-      "count": 0,
-      "level": 0
-    },
-    {
-      "date": "2025-12-26",
-      "count": 0,
-      "level": 0
-    },
-    {
-      "date": "2025-12-27",
-      "count": 0,
-      "level": 0
-    },
     {
       "date": "2025-12-28",
       "count": 0,
@@ -2088,10 +2053,15 @@
     },
     {
       "date": "2026-12-26",
-      "count": 17,
+      "count": 21,
       "level": 2
+    },
+    {
+      "date": "2026-12-27",
+      "count": 5,
+      "level": 1
     }
   ],
-  "totalContribs": 429,
-  "syncedAt": 1798320379727
+  "totalContribs": 438,
+  "syncedAt": 1798345986827
 }
