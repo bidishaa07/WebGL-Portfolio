@@ -2848,7 +2848,7 @@
         <div class="gh-kpi">
           <span class="gh-kpi-label">Total Channel Views</span>
           <div class="gh-kpi-row">
-            <span class="gh-kpi-val is-accent" id="yt-kpi-views">38.8K+</span>
+            <span class="gh-kpi-val is-accent" id="yt-kpi-views">38.9K+</span>
             <span class="gh-kpi-tag">ORGANIC REACH</span>
           </div>
         </div>
@@ -2862,7 +2862,7 @@
         <div class="gh-kpi">
           <span class="gh-kpi-label">Videos Published</span>
           <div class="gh-kpi-row">
-            <span class="gh-kpi-val" id="yt-kpi-videos">36</span>
+            <span class="gh-kpi-val" id="yt-kpi-videos">37</span>
             <span class="gh-kpi-tag">SHORTS</span>
           </div>
         </div>
@@ -2942,7 +2942,7 @@
         <div class="gh-subcard">
           <div class="gh-sub-head">
             <span>Content Pillars // Topic Mix</span>
-            <span class="gh-sub-right">29 Videos</span>
+            <span class="gh-sub-right" id="yt-pillars-count">37 Videos</span>
           </div>
           <div class="yt-bar-list">
             <div class="yt-bar-row">
@@ -4697,6 +4697,7 @@
       const viewsEl = document.getElementById("yt-kpi-views");
       const subsEl = document.getElementById("yt-kpi-subs");
       const videosEl = document.getElementById("yt-kpi-videos");
+      const pillarsCountEl = document.getElementById("yt-pillars-count");
       const peakEl = document.getElementById("yt-kpi-peak");
       const peakLabelEl = document.getElementById("yt-peak-label");
       const barsEl = document.getElementById("yt-top-bars");
@@ -4717,7 +4718,10 @@
         if (!data) return;
         if (data.totalViewsDisplay) viewsEl.textContent = data.totalViewsDisplay;
         if (typeof data.subscribers === "number" && subsEl) subsEl.textContent = String(data.subscribers);
-        if (typeof data.videoCount === "number" && videosEl) videosEl.textContent = String(data.videoCount);
+        if (typeof data.videoCount === "number") {
+          if (videosEl) videosEl.textContent = String(data.videoCount);
+          if (pillarsCountEl) pillarsCountEl.textContent = `${data.videoCount} Videos`;
+        }
 
         const videos = Array.isArray(data.topVideos) ? data.topVideos : [];
         if (videos.length) {
@@ -4758,53 +4762,56 @@
       }
 
       async function fetchLiveRss(baseline) {
-        const proxies = [
-          `https://api.allorigins.win/raw?url=${encodeURIComponent(RSS_URL)}`,
-          `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(RSS_URL)}`
-        ];
-        for (const url of proxies) {
-          try {
-            const ctrl = new AbortController();
-            const timer = setTimeout(() => ctrl.abort(), 5000);
-            const res = await fetch(url, { cache: "no-store", signal: ctrl.signal });
-            clearTimeout(timer);
-            if (!res.ok) continue;
-            const xmlText = await res.text();
-            if (!xmlText.includes("<entry>")) continue;
-            const doc = new DOMParser().parseFromString(xmlText, "application/xml");
-            const entries = Array.from(doc.querySelectorAll("entry"));
-            if (!entries.length) continue;
+        let latestSnap = baseline;
+        try {
+          const remoteRes = await fetch("https://raw.githubusercontent.com/bidishaa07/WebGL-Portfolio/main/models/youtube-snapshot.json", { cache: "no-store" });
+          if (remoteRes.ok) {
+            const remoteData = await remoteRes.json();
+            if (remoteData && Array.isArray(remoteData.topVideos) && (!latestSnap || (remoteData.syncedAt || 0) >= (latestSnap.syncedAt || 0))) {
+              latestSnap = remoteData;
+            }
+          }
+        } catch {}
 
-            const liveList = entries.map((el) => {
-              const id = el.getElementsByTagName("yt:videoId")[0]?.textContent?.trim() || "";
-              const title = el.getElementsByTagName("title")[0]?.textContent?.trim() || "";
-              const stats = el.getElementsByTagName("media:statistics")[0];
-              const views = Number(stats?.getAttribute("views") || 0);
-              return {
-                id,
-                title,
-                views,
-                url: `https://www.youtube.com/shorts/${id}`,
-                thumb: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
-              };
-            }).filter((v) => v.id && v.title);
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 6000);
+          const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(RSS_URL)}`, { cache: "no-store", signal: ctrl.signal });
+          clearTimeout(timer);
+          if (res.ok) {
+            const json = await res.json();
+            if (json && json.status === "ok" && Array.isArray(json.items) && json.items.length) {
+              const liveList = json.items.map((item) => {
+                const rawId = item.guid || item.link || "";
+                const idMatch = rawId.match(/yt:video:([A-Za-z0-9_-]{6,})/) || rawId.match(/(?:shorts\/|v=)([A-Za-z0-9_-]{6,})/);
+                const id = idMatch ? idMatch[1] : "";
+                return {
+                  id,
+                  title: (item.title || "").trim(),
+                  views: 0,
+                  url: `https://www.youtube.com/shorts/${id}`,
+                  thumb: item.thumbnail || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
+                };
+              }).filter((v) => v.id && v.title);
 
-            if (!liveList.length) continue;
-            const byId = new Map((baseline?.topVideos || []).map((v) => [v.id, v]));
-            liveList.forEach((v) => {
-              const prev = byId.get(v.id);
-              byId.set(v.id, prev ? { ...prev, ...v, views: Math.max(prev.views || 0, v.views || 0) } : v);
-            });
-            const mergedTop = Array.from(byId.values()).sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 6);
-            return {
-              ...(baseline || {}),
-              topVideos: mergedTop,
-              latestVideos: liveList.slice(0, 6),
-              syncedAt: Date.now()
-            };
-          } catch {}
-        }
-        return null;
+              if (liveList.length) {
+                const byId = new Map((latestSnap?.topVideos || []).map((v) => [v.id, v]));
+                liveList.forEach((v) => {
+                  const prev = byId.get(v.id);
+                  byId.set(v.id, prev ? { ...prev, title: v.title, thumb: v.thumb } : v);
+                });
+                const mergedTop = Array.from(byId.values()).sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 6);
+                return {
+                  ...(latestSnap || {}),
+                  topVideos: mergedTop,
+                  latestVideos: liveList.slice(0, 6),
+                  syncedAt: Date.now()
+                };
+              }
+            }
+          }
+        } catch {}
+        return latestSnap !== baseline ? latestSnap : null;
       }
 
       (async () => {
