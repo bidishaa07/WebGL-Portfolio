@@ -5,14 +5,14 @@
   "totalViews": 38877,
   "totalViewsDisplay": "38.9K+",
   "subscribers": 65,
-  "videoCount": 36,
-  "peakViews": 2151,
+  "videoCount": 37,
+  "peakViews": 2154,
   "peakViewsDisplay": "2.2K",
   "topVideos": [
     {
       "id": "fhsAHZAFojQ",
       "title": "Jamhaai Lete Hi Aankhon Se Aansu Kyun Aate Hain? 🥱😭#shorts",
-      "views": 2151,
+      "views": 2154,
       "published": "2026-12-15T08:33:05+00:00",
       "url": "https://www.youtube.com/shorts/fhsAHZAFojQ",
       "thumb": "https://i.ytimg.com/vi/fhsAHZAFojQ/hqdefault.jpg"
@@ -28,7 +28,7 @@
     {
       "id": "gyX0-qjuOxo",
       "title": "Mirchi Khane Par Muh Mein Aag Kyun Lagti Hai? 🌶️🔥 #shorts",
-      "views": 2014,
+      "views": 2015,
       "published": "2026-12-12T14:09:13+00:00",
       "url": "https://www.youtube.com/shorts/gyX0-qjuOxo",
       "thumb": "https://i.ytimg.com/vi/gyX0-qjuOxo/hqdefault.jpg"
@@ -44,7 +44,7 @@
     {
       "id": "2uVdt8BK1z8",
       "title": "Tumhara Sweat Actually Smell Nahi Karta! 😳💦",
-      "views": 1867,
+      "views": 1870,
       "published": "2026-12-17T08:40:11+00:00",
       "url": "https://www.youtube.com/shorts/2uVdt8BK1z8",
       "thumb": "https://i.ytimg.com/vi/2uVdt8BK1z8/hqdefault.jpg"
@@ -52,12 +52,61 @@
     {
       "id": "V5qz4M9MCDY",
       "title": "Paani Mein Rehne Se Ungliyan Sikud Kyun Jaati Hain? 😳💧#shorts",
-      "views": 1832,
+      "views": 1833,
       "published": "2026-12-13T09:26:22+00:00",
       "url": "https://www.youtube.com/shorts/V5qz4M9MCDY",
       "thumb": "https://i.ytimg.com/vi/V5qz4M9MCDY/hqdefault.jpg"
     }
   ],
-  "latestVideos": [],
-  "syncedAt": 1798604690394
+  "latestVideos": [
+    {
+      "id": "gMTDYH027WA",
+      "title": "Lunch Ke Baad Neend Kyun Aane Lagti Hai? 😴🍛",
+      "views": 1192,
+      "published": "2026-12-30T08:35:08+00:00",
+      "url": "https://www.youtube.com/shorts/gMTDYH027WA",
+      "thumb": "https://i.ytimg.com/vi/gMTDYH027WA/hqdefault.jpg"
+    },
+    {
+      "id": "xR6gIZz3oHM",
+      "title": "Machhar Ke Kaattne Par Itni Khujli Kyun Hoti Hai? 🦟😳#shorts",
+      "views": 1345,
+      "published": "2026-12-20T08:35:57+00:00",
+      "url": "https://www.youtube.com/shorts/xR6gIZz3oHM",
+      "thumb": "https://i.ytimg.com/vi/xR6gIZz3oHM/hqdefault.jpg"
+    },
+    {
+      "id": "PIvVWNpAaHY",
+      "title": "Sardi Mein Naak Se Paani Kyun Behta Hai? 🤧❄️#shorts",
+      "views": 1336,
+      "published": "2026-12-19T09:13:33+00:00",
+      "url": "https://www.youtube.com/shorts/PIvVWNpAaHY",
+      "thumb": "https://i.ytimg.com/vi/PIvVWNpAaHY/hqdefault.jpg"
+    },
+    {
+      "id": "2uVdt8BK1z8",
+      "title": "Tumhara Sweat Actually Smell Nahi Karta! 😳💦",
+      "views": 1870,
+      "published": "2026-12-17T08:40:11+00:00",
+      "url": "https://www.youtube.com/shorts/2uVdt8BK1z8",
+      "thumb": "https://i.ytimg.com/vi/2uVdt8BK1z8/hqdefault.jpg"
+    },
+    {
+      "id": "dvOKxv_o0j0",
+      "title": "Ek Saath Saans Lena Aur Paani Peena Impossible Kyun Hai? 😳💧",
+      "views": 1627,
+      "published": "2026-12-16T08:40:37+00:00",
+      "url": "https://www.youtube.com/shorts/dvOKxv_o0j0",
+      "thumb": "https://i.ytimg.com/vi/dvOKxv_o0j0/hqdefault.jpg"
+    },
+    {
+      "id": "fhsAHZAFojQ",
+      "title": "Jamhaai Lete Hi Aankhon Se Aansu Kyun Aate Hain? 🥱😭#shorts",
+      "views": 2154,
+      "published": "2026-12-15T08:33:05+00:00",
+      "url": "https://www.youtube.com/shorts/fhsAHZAFojQ",
+      "thumb": "https://i.ytimg.com/vi/fhsAHZAFojQ/hqdefault.jpg"
+    }
+  ],
+  "syncedAt": 1798631626468
 }

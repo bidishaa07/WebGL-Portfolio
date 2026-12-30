@@ -27,7 +27,8 @@ function fmtK(n) {
   const aboutRes = await fetch(`https://www.youtube.com/${HANDLE}/about`, {
     headers: {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-      "Accept-Language": "en-US,en;q=0.9"
+      "Accept-Language": "en-US,en;q=0.9",
+      "Cookie": "SOCS=CAESHAgBEhJnd3NfMjAyMzA4MTAtMF9SQ0EaAmVuIAEaBgiA_LyaBg"
     }
   });
   const aboutHtml = aboutRes.ok ? await aboutRes.text() : "";
