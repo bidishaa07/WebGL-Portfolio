@@ -17,8 +17,8 @@
       "topics": [],
       "stargazers_count": 2,
       "forks_count": 0,
-      "size": 154981,
-      "pushed_at": "2026-12-30T04:24:51Z",
+      "size": 154991,
+      "pushed_at": "2026-12-30T11:54:50Z",
       "default_branch": "main",
       "languages_url": "https://api.github.com/repos/bidishaa07/WebGL-Portfolio/languages",
       "fork": false
@@ -32,8 +32,8 @@
       "topics": [],
       "stargazers_count": 2,
       "forks_count": 0,
-      "size": 225,
-      "pushed_at": "2026-12-30T02:43:04Z",
+      "size": 239,
+      "pushed_at": "2026-12-30T11:54:39Z",
       "default_branch": "main",
       "languages_url": "https://api.github.com/repos/bidishaa07/daily-tech-radar/languages",
       "fork": false
@@ -200,11 +200,11 @@
     ],
     [
       "HTML",
-      1263211
+      1263676
     ],
     [
       "JavaScript",
-      691499
+      691578
     ],
     [
       "CSS",
@@ -2078,5 +2078,5 @@
     }
   ],
   "totalContribs": 477,
-  "syncedAt": 1798607272259
+  "syncedAt": 1798638257550
 }
