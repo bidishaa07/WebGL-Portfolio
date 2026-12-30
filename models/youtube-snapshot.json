@@ -2,10 +2,10 @@
   "channelId": "UC5kuYOPoM6sUiaABrKpUN3Q",
   "handle": "@GenzCartoon-nbr",
   "channelName": "Genz Cartoon",
-  "totalViews": 38877,
+  "totalViews": 38897,
   "totalViewsDisplay": "38.9K+",
   "subscribers": 65,
-  "videoCount": 37,
+  "videoCount": 38,
   "peakViews": 2154,
   "peakViewsDisplay": "2.2K",
   "topVideos": [
@@ -60,9 +60,17 @@
   ],
   "latestVideos": [
     {
+      "id": "tL0_FLWb9ww",
+      "title": "Fever Mein Body Ko Thand Kyun Lagti Hai? 🥶🤒 #shorts",
+      "views": 12,
+      "published": "2026-12-30T13:00:26+00:00",
+      "url": "https://www.youtube.com/shorts/tL0_FLWb9ww",
+      "thumb": "https://i.ytimg.com/vi/tL0_FLWb9ww/hqdefault.jpg"
+    },
+    {
       "id": "gMTDYH027WA",
       "title": "Lunch Ke Baad Neend Kyun Aane Lagti Hai? 😴🍛",
-      "views": 1192,
+      "views": 1202,
       "published": "2026-12-30T08:35:08+00:00",
       "url": "https://www.youtube.com/shorts/gMTDYH027WA",
       "thumb": "https://i.ytimg.com/vi/gMTDYH027WA/hqdefault.jpg"
@@ -70,7 +78,7 @@
     {
       "id": "xR6gIZz3oHM",
       "title": "Machhar Ke Kaattne Par Itni Khujli Kyun Hoti Hai? 🦟😳#shorts",
-      "views": 1345,
+      "views": 1346,
       "published": "2026-12-20T08:35:57+00:00",
       "url": "https://www.youtube.com/shorts/xR6gIZz3oHM",
       "thumb": "https://i.ytimg.com/vi/xR6gIZz3oHM/hqdefault.jpg"
@@ -98,15 +106,7 @@
       "published": "2026-12-16T08:40:37+00:00",
       "url": "https://www.youtube.com/shorts/dvOKxv_o0j0",
       "thumb": "https://i.ytimg.com/vi/dvOKxv_o0j0/hqdefault.jpg"
-    },
-    {
-      "id": "fhsAHZAFojQ",
-      "title": "Jamhaai Lete Hi Aankhon Se Aansu Kyun Aate Hain? 🥱😭#shorts",
-      "views": 2154,
-      "published": "2026-12-15T08:33:05+00:00",
-      "url": "https://www.youtube.com/shorts/fhsAHZAFojQ",
-      "thumb": "https://i.ytimg.com/vi/fhsAHZAFojQ/hqdefault.jpg"
     }
   ],
-  "syncedAt": 1798631626468
+  "syncedAt": 1798657511777
 }
