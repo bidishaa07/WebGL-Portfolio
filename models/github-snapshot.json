@@ -9,21 +9,6 @@
   },
   "repos": [
     {
-      "name": "daily-tech-radar",
-      "html_url": "https://github.com/bidishaa07/daily-tech-radar",
-      "homepage": "",
-      "description": "An automated daily digest that curates top Hacker News stories, rising GitHub repositories, and latest releases from major developer tools into a searchable Markdown & JSON archive.",
-      "language": "Python",
-      "topics": [],
-      "stargazers_count": 2,
-      "forks_count": 0,
-      "size": 258,
-      "pushed_at": "2026-12-31T09:28:35Z",
-      "default_branch": "main",
-      "languages_url": "https://api.github.com/repos/bidishaa07/daily-tech-radar/languages",
-      "fork": false
-    },
-    {
       "name": "WebGL-Portfolio",
       "html_url": "https://github.com/bidishaa07/WebGL-Portfolio",
       "homepage": "https://webgl-portfolio.bidtz2007.workers.dev/",
@@ -32,10 +17,25 @@
       "topics": [],
       "stargazers_count": 2,
       "forks_count": 0,
-      "size": 155004,
-      "pushed_at": "2026-12-31T07:42:53Z",
+      "size": 155007,
+      "pushed_at": "2026-12-31T21:49:08Z",
       "default_branch": "main",
       "languages_url": "https://api.github.com/repos/bidishaa07/WebGL-Portfolio/languages",
+      "fork": false
+    },
+    {
+      "name": "daily-tech-radar",
+      "html_url": "https://github.com/bidishaa07/daily-tech-radar",
+      "homepage": "",
+      "description": "An automated daily digest that curates top Hacker News stories, rising GitHub repositories, and latest releases from major developer tools into a searchable Markdown & JSON archive.",
+      "language": "Python",
+      "topics": [],
+      "stargazers_count": 2,
+      "forks_count": 0,
+      "size": 264,
+      "pushed_at": "2026-12-31T17:55:16Z",
+      "default_branch": "main",
+      "languages_url": "https://api.github.com/repos/bidishaa07/daily-tech-radar/languages",
       "fork": false
     },
     {
@@ -2078,10 +2078,10 @@
     },
     {
       "date": "2026-12-31",
-      "count": 9,
-      "level": 1
+      "count": 13,
+      "level": 2
     }
   ],
-  "totalContribs": 505,
-  "syncedAt": 1798725428769
+  "totalContribs": 509,
+  "syncedAt": 1798758733416
 }
